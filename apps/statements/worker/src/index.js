@@ -33,6 +33,9 @@ const THEME = { storageKey: 'theme' };
 // starts (demo-edge/container-start.js).
 const DEMO = { name: 'Statement Analyzer', accent: ['#7C5CE0', '#A78BFA'] };
 
+// How long a container may keep running after the stop signal before the next idle check shuts it down.
+const STOP_GRACE_MS = 60_000;
+
 // Used only if the deploy's VISITOR_HASH_KEY is missing: pseudonyms then change per isolate, never fall back to IPs.
 // Made on first use, since Workers refuse random values at global scope (the upload fails with code 10021).
 let isolateKey;
@@ -77,6 +80,24 @@ export class StatementsApp extends Container {
   async fetch(request) {
     await this.checkSettings();
     return super.fetch(request);
+  }
+
+  // When the idle time runs out the library only sends SIGTERM, and sends it again at each later idle check, so a
+  // container that ignores it runs (and bills) forever; this one did, around the clock, from 2026-10-30. Ask first, and
+  // shut it down if it is still running at an idle check after that. The library calls this only with no request open.
+  async onActivityExpired() {
+    if (!this.container.running) return;
+    if (this.stopSignalledAt !== undefined && Date.now() - this.stopSignalledAt >= STOP_GRACE_MS) {
+      console.warn('The container ignored the stop signal; shutting it down');
+      await this.destroy();
+      return;
+    }
+    this.stopSignalledAt ??= Date.now();
+    await this.stop();
+  }
+
+  onStop() {
+    this.stopSignalledAt = undefined;
   }
 
   // The deploy check (demo-edge/container-start.js): this deploy's container, started and answering.

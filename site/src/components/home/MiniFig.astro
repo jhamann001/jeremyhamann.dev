@@ -1,0 +1,40 @@
+---
+// The small redrawn moment at the top of each "also inside" card, on the demo's sample data.
+interface Props { slug: string }
+const { slug } = Astro.props;
+const BARS: [number, number, number][] = [[44, 10, 4], [52, 12, 6], [61, 9, 4], [58, 16, 8], [70, 14, 5], [48, 34, 6]];
+---
+{slug === 'trade-request' && (
+  <div class="mtop" role="img" aria-label="Trade Request, redrawn: accounts outside the 5 pp drift band"><div class="card">
+    <div class="card-h"><span class="app">T</span><b>Account drift</b><span class="r">5 pp band</span></div>
+    <div class="card-b" style="padding-top: 6px"><ul class="drows">
+      <li><span class="nm">Stacey Rice <em>· Traditional IRA</em></span><span class="pp tab">10.52</span><span class="db"><i style="width: 87.67%"></i><b></b></span></li>
+      <li><span class="nm">Merlin &amp; Gavin Franey <em>· Joint</em></span><span class="pp tab">10.38</span><span class="db"><i style="width: 86.5%"></i><b></b></span></li>
+      <li><span class="nm">Millie Rau <em>· Rollover IRA</em></span><span class="pp tab">9.18</span><span class="db"><i style="width: 76.5%"></i><b></b></span></li>
+    </ul></div>
+  </div></div>
+)}
+{slug === 'transfer-tracker' && (
+  <div class="mtop" role="img" aria-label="Transfer Tracker, redrawn: transfers by month, split into completed, open and exceptions"><div class="card">
+    <div class="card-h"><span class="app">X</span><b>Transfers by month</b></div>
+    <div class="card-b" style="padding-top: 10px">
+      <div class="bars">
+        {BARS.map(([c, o, x]) => <div><i class="c" style={`height: ${c}px`}></i><i class="o" style={`height: ${o}px`}></i><i class="x" style={`height: ${x}px`}></i></div>)}
+      </div>
+      <div class="bars-x"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+    </div>
+  </div></div>
+)}
+{slug === 'statement-analyzer' && (
+  <div class="mtop" role="img" aria-label="Statement Analyzer, redrawn: one statement extracted into positions, with one holding flagged to stay at the source"><div class="card">
+    <div class="card-h"><span class="app">S</span><b>Statement extract</b></div>
+    <div class="card-b">
+      <p class="src"><span class="doc"></span>Edward Jones · Oct statement<span class="r tab">14 s</span></p>
+      <ul class="ex">
+        <li><span class="tk tab">VTI</span><span>In kind</span><span class="ok">Matched</span></li>
+        <li><span class="tk tab">MSFT</span><span>In kind</span><span class="ok">Matched</span></li>
+        <li><span class="tk tab">BBGLX</span><span>Stays at source</span><span class="am">Review</span></li>
+      </ul>
+    </div>
+  </div></div>
+)}

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settingsFingerprint, STARTED_WITH_KEY } from './container-settings.js';
 import { CONTENT_SECURITY_POLICY, visitorPseudonym } from './rules.js';
@@ -17,6 +18,16 @@ vi.mock('@cloudflare/containers', () => ({
     async fetch() {
       return new Response('from the container');
     }
+    // The library's stop: a signal, SIGTERM unless told otherwise.
+    async stop(signal = 'SIGTERM') {
+      if (this.container.running) this.container.signal(signal === 'SIGTERM' ? 15 : 9);
+    }
+    // The library's default when the idle time runs out: send the stop signal again, never force a stop.
+    async onActivityExpired() {
+      if (!this.container.running) return;
+      await this.stop();
+    }
+    onStop() {}
   },
   getContainer: vi.fn(() => ({ fetch: containerFetch })),
 }));
@@ -57,6 +68,8 @@ function fakeRuntime({ running, startedWith }) {
     destroy: vi.fn(async () => {
       container.running = false;
     }),
+    // A container that ignores the stop signal: it keeps running.
+    signal: vi.fn(),
   };
   const storage = { get: vi.fn(async (key) => values.get(key)), put: vi.fn(async (key, value) => values.set(key, value)) };
   return { container, storage, values, destroy: container.destroy };
@@ -85,6 +98,62 @@ describe('the Statement Analyzer’s Durable Object', () => {
     expect(await Promise.all(responses.map((r) => r.text()))).toEqual(Array(3).fill('from the container'));
     expect(runtime.destroy).toHaveBeenCalledOnce();
     expect(runtime.storage.get).toHaveBeenCalledOnce();
+  });
+});
+
+// The container stayed awake around the clock from 2026-10-30: the library only ever sends SIGTERM when the idle time
+// runs out, and the image's shell ignored it.
+describe('the Statement Analyzer going to sleep', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('runs the app as the image’s main process, so the stop signal reaches it, with a bounded shutdown', () => {
+    const dockerfile = readFileSync(new URL('../../Dockerfile', import.meta.url), 'utf8');
+    const command = dockerfile.match(/^CMD (.+)$/m)[1];
+    expect(command).toMatch(/^\["uvicorn"|"exec uvicorn /);
+    expect(command).toMatch(/--timeout-graceful-shutdown \d+/);
+  });
+
+  it('first asks a container whose idle time has run out to stop', async () => {
+    const runtime = fakeRuntime({ running: true });
+    const object = new StatementsApp({ container: runtime.container, storage: runtime.storage }, env());
+    await object.onActivityExpired();
+    expect(runtime.container.signal).toHaveBeenCalledExactlyOnceWith(15);
+    expect(runtime.destroy).not.toHaveBeenCalled();
+  });
+
+  it('shuts down a container still running at the next idle check after it was asked to stop', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+    const runtime = fakeRuntime({ running: true });
+    const object = new StatementsApp({ container: runtime.container, storage: runtime.storage }, env());
+    await object.onActivityExpired();
+    vi.setSystemTime(new Date('2026-11-27T12:10:00Z'));
+    await object.onActivityExpired();
+    expect(runtime.destroy).toHaveBeenCalledOnce();
+    expect(runtime.container.running).toBe(false);
+  });
+
+  it('does not shut down a container asked to stop moments ago', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+    const runtime = fakeRuntime({ running: true });
+    const object = new StatementsApp({ container: runtime.container, storage: runtime.storage }, env());
+    await object.onActivityExpired();
+    vi.setSystemTime(new Date('2026-11-27T12:00:05Z'));
+    await object.onActivityExpired();
+    expect(runtime.destroy).not.toHaveBeenCalled();
+  });
+
+  it('asks a container started again after a stop politely first', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+    const runtime = fakeRuntime({ running: true });
+    const object = new StatementsApp({ container: runtime.container, storage: runtime.storage }, env());
+    await object.onActivityExpired();
+    object.onStop({ exitCode: 0, reason: 'exit' });
+    vi.setSystemTime(new Date('2026-11-27T13:00:00Z'));
+    await object.onActivityExpired();
+    expect(runtime.container.signal).toHaveBeenCalledTimes(2);
+    expect(runtime.destroy).not.toHaveBeenCalled();
   });
 });
 

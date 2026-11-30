@@ -1,0 +1,55 @@
+---
+// Fig. 2: the advisor platform's Command Center, redrawn from the demo on its sample data. The platform's name comes
+// from the project data.
+import { projects } from '../../data/projects';
+const platform = projects.find((p) => p.lead)!.name;
+---
+<figure class="proj-fig">
+  <div class="stage proj-stage" role="img" aria-label={`${platform}, redrawn: the Command Center with the transfer pipeline, this week’s meetings and what has stalled`}>
+    <div class="card win">
+      <div class="win-side">
+        <div class="win-brand"><span class="app">A</span>{platform}</div>
+        <p class="sg">Firm</p>
+        <span class="ni on">Command Center<span>·</span></span>
+        <span class="ni">Households<span>13</span></span>
+        <span class="ni">Client Portrait<span>19</span></span>
+        <span class="ni">Asset Transfer<span>27</span></span>
+        <p class="sg">Operations</p>
+        <span class="ni">Client Transfers<span>·</span></span>
+        <span class="ni">Asset Mapping<span>·</span></span>
+        <span class="ni">Trade Requests<span>·</span></span>
+        <span class="ni">Deals<span>35</span></span>
+      </div>
+      <div class="win-main">
+        <h5>Command Center</h5>
+        <p class="hh">Rachel Moss · role: Advisor</p>
+        <div class="pipe">
+          <p class="pipe-h">Transfer pipeline</p>
+          <div class="pts">
+            <div class="pt"><b class="num">9</b><span>Potential</span></div>
+            <div class="pt am"><b class="num">10</b><span>Potential-Committed</span></div>
+            <div class="pt am2"><b class="num">16</b><span>Potential-In Process</span></div>
+            <div class="pt ok"><b class="num">11</b><span>Funded</span></div>
+            <div class="pt rk"><b class="num">4</b><span>At risk</span></div>
+          </div>
+        </div>
+        <p class="wk-lab">This week</p>
+        <div class="wk">
+          <div>
+            <p class="wk-h">Meetings</p>
+            <div class="mt"><span class="av">AR</span><p>Anthony Rossi<span>Tomorrow · 9:00 AM ET · Transfer Kickoff</span></p></div>
+            <div class="mt"><span class="av">SO</span><p>Skyla O’Reilly<span>Tomorrow · 10:00 AM ET · Planning Meeting</span></p></div>
+            <div class="mt"><span class="av">KO</span><p>Kofi Okafor<span>Wed, Nov 4 · 12:00 PM ET · Transfer Kickoff</span></p></div>
+          </div>
+          <div>
+            <p class="wk-h">Stalled &amp; at risk</p>
+            <div class="stl"><p>Walker ACAT — missing signature</p><div class="r"><span class="pill mu">Transfer</span><span class="d">12 days</span></div></div>
+            <div class="stl"><p>Okafor proposal — awaiting client</p><div class="r"><span class="pill mu">Proposal</span><span class="d">8 days</span></div></div>
+            <div class="stl"><p>Stone RMD paperwork</p><div class="r"><span class="pill mu">Task</span><span class="d">5 days</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption class="cap"><b>Fig. 2</b><span>Command Center shows the pipeline, the week’s meetings and what has stalled for whoever is signed in.</span></figcaption>
+</figure>

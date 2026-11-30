@@ -30,11 +30,13 @@ export interface Project {
   gallery?: Screen[];
   /** The lead project: the full-width card at the top, with the apps that feed into it. */
   lead?: boolean;
-  /** Counted from the production repository, shown first in the case study. */
+  /** Counted from the production repository, shown first in the case study. A trailing word is the unit. */
   numbers?: [string, string][];
+  /** The date the numbers were counted to. */
+  numbersAsOf?: string;
   /** The lead project's slug, for an app that also runs inside it. */
   inside?: string;
-  /** How the production app protects data in transit and at rest, and what the demo keeps. */
+  /** How the production app protects data in transit and at rest, and what the demo keeps. A blank line starts a new paragraph, here and in `demo`. */
   security?: string;
 }
 
@@ -58,16 +60,16 @@ export const projects: Project[] = [
     meta: [
       ['Role', 'Design, engineering, rollout'],
       ['Users', 'Advisors, client service, operations, admins'],
-      ['Stack', 'Next.js · Prisma · Postgres · Google Cloud'],
     ],
     numbers: [
-      ['Four months', 'June 29 to October 29, 2026'],
+      ['4 months', 'June 29 to October 29, 2026'],
       ['1,146', 'merged pull requests, 1,087 of them mine'],
       ['360', 'production deploys, plus 671 to dev and 2,500+ green CI runs'],
       ['137', 'database migrations behind 77 models, 5 schemas, about 350 row-level-security policies and 45 triggers'],
       ['62 pages', '88 API routes and about 180,000 lines of TypeScript'],
       ['918', 'test files, about 170,000 lines, and 64 browser specs'],
     ],
+    numbersAsOf: 'October 29, 2026',
     problem:
       'What we knew about a household was spread across the CRM, a transfer spreadsheet, the custodian’s portal, chat threads and a handful of single-purpose tools. Nobody could follow one client from the signed deal to the funded account in one place, and each hand-off between tools was a chance to lose a detail.',
     built: [
@@ -87,18 +89,21 @@ export const projects: Project[] = [
       ['Move the backend last', 'Trade Requests’ screens are native here, its records have been copied into this database, and there’s a backend that can serve them. In production that backend is still switched off, so the standalone service answers. The demo runs with it switched on.'],
     ],
     security:
-      'Every response is served over HTTPS with HSTS and a strict Content Security Policy. The app reaches its Postgres database over a private network, the database refuses any connection that isn’t encrypted, and Google Cloud encrypts the data and its backups at rest. Services sign in to each other with short-lived Google identity tokens, deploys use keyless workload identity, and secrets stay in Secret Manager rather than the code. Sensitive fields aren’t encrypted one by one; instead, row-level security in the database decides who can read them, internal client ids are withheld from everyone but operations and admins, and account numbers show only their last four digits. The demo keeps the same headers, row-level security and masking on invented data, and the Worker replaces each visitor’s IP address with a keyed hash before the app sees it.',
+      'Every response is served over HTTPS with HSTS and a strict Content Security Policy. The app reaches its Postgres database over a private network, the database refuses any connection that isn’t encrypted, and Google Cloud encrypts the data and its backups at rest. Services sign in to each other with short-lived Google identity tokens, deploys use keyless workload identity, and secrets stay in Secret Manager rather than the code.\n\nSensitive fields aren’t encrypted one by one; instead, row-level security in the database decides who can read them, internal client ids are withheld from everyone but operations and admins, and account numbers show only their last four digits. The demo keeps the same headers, row-level security and masking on invented data, and the Worker replaces each visitor’s IP address with a keyed hash before the app sees it.',
     arch: [
       ['Staff', 'browser · company sign-in'],
       ['Next.js app', 'Cloud Run · a role per user'],
       ['Postgres', 'row-level security · audit triggers'],
       ['Connected apps', 'tracker · statements · trades'],
     ],
-    demo: 'The demo runs the production app’s code on a fictional firm, with company sign-in replaced by four staff personas: an advisor with her own book, client service, operations and an admin. The Transfer Tracker, the statement pipeline and the data warehouse are replaced by stand-ins that answer in their real formats inside the container, and calls to Google are refused. Each household, transfer, statement and trade request links to the same record in the other live demos. Trade Requests runs on its in-app backend here, even though that backend is still switched off in production. Slack closeout checklists, trade-request messages and operations alerts land in an in-app Outbox instead of being sent. Uploads are off, and a sample statement stands in. Dual-View, which never ran in production, is on for the showcase households and says so. The data resets daily at 07:00 UTC.',
-    hero: screen(
-      'advice-transfer',
-      'The Operations view of Kofi Okafor’s account transfer shows $412,880 moving from Edward Jones to a joint account at Apex, its funding plan from the statement, the transfer at stage 2 of 3, and a link to the same transfer in the Transfer Tracker demo.',
-    ),
+    demo: 'The demo runs the production app’s code on a fictional firm, with company sign-in replaced by four staff personas: an advisor with her own book, client service, operations and an admin. The Transfer Tracker, the statement pipeline and the data warehouse are replaced by stand-ins that answer in their real formats inside the container, and calls to Google are refused.\n\nEach household, transfer, statement and trade request links to the same record in the other live demos. Trade Requests runs on its in-app backend here, even though that backend is still switched off in production. Slack closeout checklists, trade-request messages and operations alerts land in an in-app Outbox instead of being sent. Uploads are off, and a sample statement stands in. Dual-View, which never ran in production, is on for the showcase households and says so. The data resets daily at 07:00 UTC.',
+    hero: {
+      ...screen(
+        'advice-transfer',
+        'The Operations view of Kofi Okafor’s account transfer shows $412,880 moving from Edward Jones to a joint account at Apex, its funding plan from the statement, the transfer at stage 2 of 3, and a link to the same transfer in the Transfer Tracker demo.',
+      ),
+      crop: [1.9, '34% 37%'],
+    },
     gallery: [
       screen(
         'advice-command-center',
@@ -142,7 +147,6 @@ export const projects: Project[] = [
     meta: [
       ['Role', 'Design, engineering, rollout'],
       ['Users', 'Client service, operations, advisors, compliance'],
-      ['Stack', 'Next.js · Prisma · Postgres'],
     ],
     problem:
       'Client service ran on a general-purpose ticketing tool. Internal notes and client replies sat side by side, account numbers and Social Security numbers landed in free text, and there was no way to show a reviewer that a record had not been changed after the fact.',
@@ -171,10 +175,13 @@ export const projects: Project[] = [
       ['Scheduler', 'SLA alerts'],
     ],
     demo: 'The demo runs the production app’s code on a fictional firm, with sign-in replaced by four staff personas: operations, client service, advisor and compliance. The mail sender and Slack are replaced by stand-ins inside the container, so every client email and SLA alert lands in an in-app Outbox instead of being sent. Two buttons there play the client, sending a new email or a reply through the app’s real email intake. AI drafts come from canned text, and uploads are off, though the seeded attachments still open. Webhooks, web push and the client API are switched off. The data resets daily at 14:00 UTC.',
-    hero: screen(
-      'help-dashboard',
-      'The help desk dashboard shows open tickets in the Operations, Client Service and Advice queues, with counts of unassigned, warning and breached tickets, above a filterable ticket list sorted by SLA.',
-    ),
+    hero: {
+      ...screen(
+        'help-dashboard',
+        'The help desk dashboard shows open tickets in the Operations, Client Service and Advice queues, with counts of unassigned, warning and breached tickets, above a filterable ticket list sorted by SLA.',
+      ),
+      crop: [1.7, '62% 22%'],
+    },
     gallery: [
       screen(
         'help-ticket',
@@ -215,7 +222,6 @@ export const projects: Project[] = [
     meta: [
       ['Role', 'Design and engineering'],
       ['Users', 'Advisors and traders'],
-      ['Stack', 'React · Express · Postgres'],
     ],
     problem:
       'Trade requests arrived by chat and email with missing details. Traders re-keyed them into spreadsheets, chased follow-up questions, and had no single record of who approved what and when.',
@@ -243,10 +249,13 @@ export const projects: Project[] = [
       ['Postgres', 'requests · approvals'],
     ],
     demo: 'The demo runs the production app’s code on a fictional firm. The data warehouse, the model provider’s feeds and Slack are replaced by stand-ins that answer in their real formats inside the container, and every Slack message and email lands in an in-app Outbox instead of being sent. A nightly reset restores the data and replays two weeks of drift checks, so the history always looks current.',
-    hero: screen(
-      'trade-drift',
-      'The drift monitor compares 93 accounts with their model portfolios. It shows counts of accounts out of tolerance and uninvested, and a table of accounts ranked by how far they have drifted.',
-    ),
+    hero: {
+      ...screen(
+        'trade-drift',
+        'The drift monitor compares 93 accounts with their model portfolios. It shows counts of accounts out of tolerance and uninvested, and a table of accounts ranked by how far they have drifted.',
+      ),
+      crop: [1.7, '20% 12%'],
+    },
     gallery: [
       screen(
         'trade-queue',
@@ -282,7 +291,6 @@ export const projects: Project[] = [
     meta: [
       ['Role', 'Design and engineering'],
       ['Users', 'Transfer team, admins and advisors'],
-      ['Stack', 'Next.js · Prisma · Postgres'],
     ],
     problem:
       'Transfers were tracked in a spreadsheet while the real status lived in each custodian’s portal. Rejections surfaced late, partial transfers left residual positions behind, and transfer fees were reimbursed late or not at all.',
@@ -311,10 +319,13 @@ export const projects: Project[] = [
       ['Statement Analyzer', 'expected positions'],
     ],
     demo: 'The demo runs the production app’s code on a fictional firm, with sign-in replaced by three staff personas: transfers, admin and advisor. The fee store, the client directory, the statement pipeline and Slack are replaced by stand-ins that answer in their real formats inside the container, and every Slack message lands in an in-app Outbox instead of being sent. Uploads are off, so the clearing firm’s report comes from a bundled sample, and seeded fee summaries can be opened. The custodian library is the production one, with every delivering firm’s DTC number, requirements, notes and published fees. A nightly reset restores the data.',
-    hero: screen(
-      'xfer-dashboard',
-      'The transfer operations dashboard shows 124 transfers, 101 completed, 3 rejected and 17 active, with a chart of monthly transfer requests by workflow.',
-    ),
+    hero: {
+      ...screen(
+        'xfer-dashboard',
+        'The transfer operations dashboard shows 124 transfers, 101 completed, 3 rejected and 17 active, with a chart of monthly transfer requests by workflow.',
+      ),
+      crop: [1.6, '55% 30%'],
+    },
     gallery: [
       screen(
         'xfer-records',
@@ -355,7 +366,6 @@ export const projects: Project[] = [
     meta: [
       ['Role', 'Design and engineering'],
       ['Impact', 'Review time 30–45 min → under 60 s'],
-      ['Stack', 'Python · FastAPI · React'],
     ],
     problem:
       'Before each transfer, someone read the client’s statements by hand to list every account and holding and spot anything that could not move. It took 30 to 45 minutes per client, and mistakes surfaced weeks later as rejected transfers.',
@@ -382,11 +392,14 @@ export const projects: Project[] = [
       ['Rule chain', '15 layers · tested'],
       ['Household view', 'review · PDF'],
     ],
-    demo: 'The demo runs an adapted version of the real app’s code on a fictional firm, with sign-in replaced by two staff personas: a transfer specialist in the Operations view and an advisor in the read-only Client Service view. It never calls a model. Each sample statement’s pre-screen and extraction answers are prepared from the statement itself, in the JSON the app’s prompts ask for, and the app’s own code does the rest live, from the asset types and transfer rules to the totals check and the write. Nine sample households (twelve statements) cover the cases the rules exist for, from a trust the receiving firm can’t take to a statement whose positions don’t add up. Runs start from a sample panel instead of a Drive folder, and the Slack scan summary and the reports saved to Drive land in an in-app Outbox. The scheduled scan, the machine APIs and the MCP server are switched off. The data resets daily at 07:00 UTC.',
-    hero: screen(
-      'stmt-household',
-      'The Okafor household in the Operations view shows three accounts from one Edward Jones statement, counts by status with ten positions eligible for ACAT and two for review, and the accounts to open at the receiving firm.',
-    ),
+    demo: 'The demo runs an adapted version of the real app’s code on a fictional firm, with sign-in replaced by two staff personas: a transfer specialist in the Operations view and an advisor in the read-only Client Service view. It never calls a model. Each sample statement’s pre-screen and extraction answers are prepared from the statement itself, in the JSON the app’s prompts ask for, and the app’s own code does the rest live, from the asset types and transfer rules to the totals check and the write.\n\nNine sample households (twelve statements) cover the cases the rules exist for, from a trust the receiving firm can’t take to a statement whose positions don’t add up. Runs start from a sample panel instead of a Drive folder, and the Slack scan summary and the reports saved to Drive land in an in-app Outbox. The scheduled scan, the machine APIs and the MCP server are switched off. The data resets daily at 07:00 UTC.',
+    hero: {
+      ...screen(
+        'stmt-household',
+        'The Okafor household in the Operations view shows three accounts from one Edward Jones statement, counts by status with ten positions eligible for ACAT and two for review, and the accounts to open at the receiving firm.',
+      ),
+      crop: [1.6, '40% 25%'],
+    },
     gallery: [
       screen(
         'stmt-rules',
@@ -416,3 +429,10 @@ export const projects: Project[] = [
     ],
   },
 ];
+
+/** The order the home page shows them in, which also numbers them: the lead project, the apps that run inside it, then the rest. */
+export const ordered: Project[] = (() => {
+  const lead = projects.find((p) => p.lead)!;
+  return [lead, ...projects.filter((p) => p.inside === lead.slug), ...projects.filter((p) => !p.lead && p.inside !== lead.slug)];
+})();
+export const number = (p: Project) => String(ordered.indexOf(p) + 1).padStart(2, '0');

@@ -1,0 +1,45 @@
+---
+// The contact block. It opens the ink band at the foot of the home page and the case studies, above the footer.
+import Icon from './Icon.astro';
+import { LINKS } from '../data/profile';
+
+// The address breaks after the @ when it has to.
+const [mailUser, mailHost] = LINKS.email.split('@');
+---
+<section class="contact" id="contact"><div class="w">
+  <p class="lab"><span class="sq" aria-hidden="true"></span>Contact</p>
+  <div class="contact-grid">
+    <div>
+      <h2>Let’s talk</h2>
+      <p class="bigp">I’m looking for my next advisor, engineering, product or ops automation role in fintech or wealthtech. I’m also happy to compare notes on ops engineering and internal tools.</p>
+      <p class="addr"><a href={`mailto:${LINKS.email}`}>{mailUser}@<wbr />{mailHost}</a></p>
+    </div>
+    <div class="contact-side">
+      <div class="row">
+        <button class="btn btn-primary" type="button" id="copy-email" data-email={LINKS.email}><span aria-live="polite">Copy email</span></button>
+        <a class="tl" href={LINKS.resume} download><Icon name="download" />Résumé (PDF)</a>
+      </div>
+      <div class="row">
+        <a class="tl" href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn<Icon name="arrow-up-right" /></a>
+        <a class="tl" href={LINKS.github} target="_blank" rel="noopener">GitHub<Icon name="arrow-up-right" /></a>
+      </div>
+      <dl class="fields">
+        <div class="field"><dt>Based in</dt><dd>Raleigh, NC · open to remote</dd></div>
+        <div class="field"><dt>License</dt><dd>Series 65, active</dd></div>
+      </dl>
+    </div>
+  </div>
+</div></section>
+<script>
+  const b = document.getElementById('copy-email') as HTMLButtonElement | null;
+  b?.addEventListener('click', async () => {
+    const label = b.querySelector('span');
+    try {
+      await navigator.clipboard.writeText(b.dataset.email ?? '');
+      if (label) label.textContent = 'Copied';
+    } catch {
+      if (label) label.textContent = 'Select the address to copy';
+    }
+    setTimeout(() => { if (label) label.textContent = 'Copy email'; }, 2400);
+  });
+</script>

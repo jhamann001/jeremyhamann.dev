@@ -1,5 +1,5 @@
 // Screenshots of the live demos, one per theme, from src/assets/screens/<name>-light.png and -dark.png.
-// The page shows the one that matches the visitor's theme (see .shot-light / .shot-dark in global.css).
+// Case studies show the light one in both themes, like the redrawn product UI on the home page.
 
 import type { ImageMetadata } from 'astro';
 
@@ -10,6 +10,8 @@ export interface Screen {
   dark: ImageMetadata;
   alt: string;
   caption?: string;
+  /** On a phone, zoom in this far on this point (CSS object-position) so the screen's main content is legible. */
+  crop?: [zoom: number, at: string];
 }
 
 export function screen(name: string, alt: string, caption?: string): Screen {

@@ -1,231 +1,243 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import Preview from '../components/Preview.astro';
-import { projects } from '../data/projects';
-import { ABOUT, JOBS, LINKS, PRIVATE_WORK, PROOF, SKILLS } from '../data/profile';
+import photo from '../assets/jeremy.jpg';
+import HeroFig from '../components/home/HeroFig.astro';
+import CommandCenter from '../components/home/CommandCenter.astro';
+import MiniFig from '../components/home/MiniFig.astro';
+import HelpDeskFig from '../components/home/HelpDeskFig.astro';
+import RunSheet from '../components/home/RunSheet.astro';
+import Contact from '../components/Contact.astro';
+import { DOMAIN, number as idx, projects, type Project } from '../data/projects';
+import { workflows } from '../data/workflows';
+import { ABOUT, AS_OF, FACTS, JOBS, LINKS, PRIVATE_WORK, PROOF, SKILLS, type Role } from '../data/profile';
 
-// The lead project gets the full-width card, with the apps that run inside it feeding in; the rest follow.
-const lead = projects.find((p) => p.lead);
-const feeders = projects.filter((p) => p.inside);
-const others = projects.filter((p) => !p.lead);
-const leadName = (slug?: string) => projects.find((p) => p.slug === slug)?.name;
+// The lead project gets the wide card with the Command Center; the apps that also run inside it follow as three
+// small cards, then the rest as wide cards of their own, numbered in that order (see `ordered`).
+const lead = projects.find((p) => p.lead)!;
+const inside = projects.filter((p) => p.inside === lead.slug);
+const solos = projects.filter((p) => !p.lead && p.inside !== lead.slug);
+// The production note reads as a sentence in its own field.
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+// A figure's leading ~ or < and trailing + are set in the accent colour.
+const figure = (value: string) => value.match(/^([~<]?)(.*?)(\+?)$/)!.slice(1);
+const demoUrl = (p: Project) => `https://${p.host}.${DOMAIN}`;
 
 const TOOLS = ['Claude Code', 'Cursor', 'Codex', 'Gemini', 'MCP servers', 'n8n'];
-const STEPS: [string, string, string][] = [
-  ['users', 'Start with the work I do every day', 'I still do the ops and trading work myself, so I know where the time goes.'],
-  ['square-terminal', 'Build prompt-first', 'AI agents draft the code. I steer them and test what comes back, keeping the scope tight.'],
-  ['eye', 'I review every change', 'Nothing reaches production until I’ve read it and it has passed an approval gate.'],
-  ['git-merge', 'Live with it in production', 'I own what I ship and keep improving it with the team that uses it.'],
+const STEPS: [string, string][] = [
+  ['Start with the work I do every day', 'I still do the ops and trading work myself, so I know where the time goes.'],
+  ['Build prompt-first', 'AI agents draft the code. I steer them and test what comes back, keeping the scope tight.'],
+  ['I review every change', 'Nothing reaches production until I’ve read it and it has passed an approval gate.'],
+  ['Live with it in production', 'I own what I ship and keep improving it with the team that uses it.'],
 ];
+const PRINCIPLES: [string, string][] = [
+  ['Audit trail by default', 'Every write is attributable and reviewable, so when a regulator asks what happened, the answer comes from a query.'],
+  ['Models assist, rules decide', 'AI does the reading and drafting, but anything that moves money or changes a record goes through deterministic, tested logic.'],
+  ['Small, reversible releases', 'I ship behind feature flags, with separate environments and an explicit approval before anything reaches production.'],
+  ['Encrypted in transit and at rest', 'All five apps serve HTTPS, reach their databases over encrypted connections and keep data encrypted at rest. Their secrets live in a secrets manager, never in the code.'],
+];
+// A role whose bullets are all labelled reads as a list of terms; plain bullets stay a list.
+const pairs = (r: Role) => (r.bullets.every((b) => Array.isArray(b)) ? (r.bullets as [string, string][]) : null);
 ---
 <Base
   title="Jeremy Hamann · Ops and trading background, building AI-first fintech software"
   description="Jeremy Hamann does brokerage operations and trading work every day and builds the software it runs on. An AI-first builder with a Series 65, he makes tools for wealth-management operations and is open to advisor, engineering, product and ops automation roles in fintech and wealthtech."
 >
   <section class="hero">
-    <div class="container">
-      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Open to new roles<span aria-hidden="true">·</span>Raleigh, NC<span aria-hidden="true">·</span>Remote-friendly</p>
-      <h1>I do the ops work. <span class="h1-soft">I also build the software it runs on.</span></h1>
-      <p class="sub">I’m <strong>Jeremy Hamann</strong>. I’ve spent about three years in wealth management on trading desks and in brokerage operations, and I still do that ops and trading work every day. For the past year I’ve also been the main builder of the internal tools my team runs on. I build AI-first and hold an active Series 65. I know the users because I’m one of them.</p>
-      <div class="focus">
-        <p><span>What I do:</span> <strong>Building tools for wealth-management operations</strong></p>
-        <p class="focus-note">I’m open to engineering, product and ops automation roles in fintech and wealthtech.</p>
+    <div class="w hero-grid">
+      <div class="hero-copy">
+        <p class="lab"><span class="sq" aria-hidden="true"></span>Building tools for wealth-management operations</p>
+        <h1><span>I do the ops work.</span><span class="ac">I also build the software it runs on.</span></h1>
+        <p class="lede">I’m <strong>Jeremy Hamann</strong>. I’ve spent about three years in wealth management on trading desks and in brokerage operations, and I still do that ops and trading work every day. For the past year I’ve also been the main builder of the internal tools my team runs on. I build AI-first and hold an active Series 65. I know the users because I’m one of them.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#work">View projects<Icon name="arrow-right" /></a>
+          <a class="btn" href={LINKS.resume} download>Download résumé</a>
+          <span class="soc">
+            <a class="tl" href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn<Icon name="arrow-up-right" /></a>
+            <a class="tl" href={LINKS.github} target="_blank" rel="noopener">GitHub<Icon name="arrow-up-right" /></a>
+          </span>
+        </div>
       </div>
-      <div class="btns">
-        <a class="btn btn-primary" href="#work">View projects <Icon name="arrow-right" /></a>
-        <a class="btn" href={LINKS.resume} download><Icon name="download" /> Download résumé</a>
-        <a class="btn" href={LINKS.linkedin} target="_blank" rel="noopener"><Icon name="linkedin" size={15} /> LinkedIn</a>
-        <a class="btn" href={LINKS.github} target="_blank" rel="noopener"><Icon name="github" /> GitHub</a>
-      </div>
+      <HeroFig />
     </div>
-    <div class="container">
-      <dl class="proof">
-        {PROOF.map((p) => (
-          <div>
-            <dt>{p.value}{p.unit && <small> {p.unit}</small>}</dt>
-            <dd><b>{p.label}</b>{p.sub}</dd>
-          </div>
-        ))}
+
+    <div class="band"><div class="w">
+      <div class="band-h"><span class="lab"><span class="sq" aria-hidden="true"></span>Summary</span><span class="asof">As of {AS_OF}</span></div>
+      <div class="scols" role="list">
+        {PROOF.map((p) => {
+          const [pre, num, post] = figure(p.value);
+          return (
+            <div class="sc" role="listitem">
+              <p class="sv num">{pre && <span class="p">{pre}</span>}{num}{post && <span class="p">{post}</span>}{p.unit && <small>{p.unit}</small>}</p>
+              <p class="sl">{p.label}</p>
+              <p class="ss">{p.sub}</p>
+            </div>
+          );
+        })}
+      </div>
+      <dl class="facts">
+        {FACTS.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
-      <p class="proof-note"><Icon name="lock" size={13} /> {PRIVATE_WORK.note} <a href="#work">{PRIVATE_WORK.link}</a></p>
-    </div>
+    </div></div>
   </section>
 
-  <section class="section" id="work">
-    <div class="container">
-      <div class="sec-head">
-        <div><h2>Selected projects</h2><p>I’ve rebuilt five production systems as public demos. Each has a case study and, when it ships, a live demo.</p></div>
-        <span class="sec-note"><Icon name="lock" size={14} /> All demo data is synthetic and resets nightly</span>
+  <section class="sec" id="work"><div class="w">
+    <div class="sec-head">
+      <p class="lab"><span class="sq" aria-hidden="true"></span>Work<span class="mu">· {projects.length} systems</span></p>
+      <h2>Selected projects</h2>
+      <div>
+        <p class="intro">I’ve rebuilt five production systems as public demos. Each has a case study and a live demo.</p>
+        <p class="note">{PRIVATE_WORK} All demo data is synthetic and resets nightly.</p>
       </div>
-      {lead && (
-        <article class="proj proj-lead" style={`--c:${lead.color}`}>
-          <Preview project={lead} href={`/projects/${lead.slug}`} />
-          <div class="proj-body">
-            <div class="proj-title">
-              <span class="app-dot"><Icon name={lead.icon} size={13} /></span>
-              <h3><a href={`/projects/${lead.slug}`}>{lead.name}</a></h3>
-              {lead.status === 'live' ? <span class="badge-live">Live</span> : <span class="badge-soon">Demo coming soon</span>}
-            </div>
-            <p>{lead.card}</p>
-            <div class="feeds" role="img" aria-label={`${feeders.map((f) => f.name).join(', ')} run inside ${lead.name}`}>
-              <ul>
-                {feeders.map((f) => <li style={`--c:${f.color}`}><span class="app-dot"><Icon name={f.icon} size={11} /></span>{f.name}</li>)}
-              </ul>
-              <span class="feeds-arrow" aria-hidden="true"><Icon name="arrow-right" size={18} /></span>
-              <div class="feeds-hub"><span class="app-dot"><Icon name={lead.icon} size={11} /></span>{lead.name}</div>
-            </div>
-            {lead.production && <p class="in-prod"><b>In production:</b> {lead.production}</p>}
-            <div class="stack">{lead.stack.join(' · ')}</div>
-            <div class="proj-links">
-              <a class="link" href={`/projects/${lead.slug}`}>Case study <Icon name="arrow-right" size={15} /></a>
-              {lead.status === 'live'
-                ? <a class="link" data-demo href={`https://${lead.host}.jeremyhamann.dev`}>Live demo <Icon name="arrow-up-right" size={15} /></a>
-                : <span class="link muted">Live demo soon</span>}
-            </div>
-          </div>
-        </article>
-      )}
-      <div class="projects">
-        {others.map((p) => (
-          <article class="proj" style={`--c:${p.color}`}>
-            <Preview project={p} href={`/projects/${p.slug}`} />
-            <div class="proj-body">
-              <div class="proj-title">
-                <span class="app-dot"><Icon name={p.icon} size={13} /></span>
-                <h3><a href={`/projects/${p.slug}`}>{p.name}</a></h3>
-                {p.status === 'live' ? <span class="badge-live">Live</span> : <span class="badge-soon">Demo coming soon</span>}
-              </div>
-              <p>{p.card}</p>
-              {p.production && <p class="in-prod"><b>In production:</b> {p.production}</p>}
-              {p.inside && <p class="inside"><Icon name="corner-down-right" size={14} /> Also ships inside <a href={`/projects/${p.inside}`}>{leadName(p.inside)}</a></p>}
-              <div class="stack">{p.stack.join(' · ')}</div>
-              <div class="proj-links">
-                <a class="link" href={`/projects/${p.slug}`}>Case study <Icon name="arrow-right" size={15} /></a>
-                {p.status === 'live'
-                  ? <a class="link" data-demo href={`https://${p.host}.jeremyhamann.dev`}>Live demo <Icon name="arrow-up-right" size={15} /></a>
-                  : <span class="link muted">Live demo soon</span>}
-              </div>
+    </div>
+
+    <article class="proj">
+      <div class="proj-copy">
+        <div class="meta"><span class="idx">{idx(lead)}</span><span class="lbl">{lead.kicker}</span></div>
+        <h3>{lead.name}</h3>
+        <p class="summary">{lead.card}</p>
+        <dl class="fields">
+          {lead.production && <div class="field"><dt>In production</dt><dd>{sentence(lead.production)}</dd></div>}
+          <div class="field"><dt>Stack</dt><dd class="stack">{lead.stack.join(' · ')}</dd></div>
+        </dl>
+        <div class="lks">
+          <a class="tl" href={`/projects/${lead.slug}`}>Case study<span class="sr-only">: {lead.name}</span><Icon name="arrow-right" /></a>
+          {lead.status === 'live' && <a class="tl" data-demo href={demoUrl(lead)}>Live demo<span class="sr-only">: {lead.name}</span><Icon name="arrow-up-right" /></a>}
+          {lead.status === 'live' && <span class="host tab">{lead.host}.{DOMAIN}</span>}
+        </div>
+      </div>
+      <CommandCenter />
+    </article>
+
+    <div class="also">
+      <div class="also-head"><h3>Also inside {idx(lead)}</h3><p>These three run inside {lead.name}, and each also runs on its own.</p></div>
+      <div class="also-grid">
+        {inside.map((p) => (
+          <article class="mini">
+            <MiniFig slug={p.slug} />
+            <div class="meta"><span class="idx">{idx(p)}</span><span class="lbl">{p.kicker}</span></div>
+            <h4>{p.name}</h4>
+            <p class="desc">{p.card}</p>
+            <dl class="fields">
+              {p.production && <div class="field"><dt>In production</dt><dd>{sentence(p.production)}</dd></div>}
+              <div class="field"><dt>Stack</dt><dd class="stack">{p.stack.join(' · ')}</dd></div>
+            </dl>
+            <div class="lks">
+              <a class="tl" href={`/projects/${p.slug}`}>Case study<span class="sr-only">: {p.name}</span><Icon name="arrow-right" /></a>
+              {p.status === 'live' && <a class="tl" data-demo href={demoUrl(p)}>Live demo<span class="sr-only">: {p.name}</span><Icon name="arrow-up-right" /></a>}
             </div>
           </article>
         ))}
       </div>
     </div>
-  </section>
 
-  <section class="section" id="how-i-build">
-    <div class="container">
-      <div class="sec-head"><div><h2>How I build</h2><p>I build prompt-first every day. It’s fast, but nothing ships that I haven’t read.</p></div></div>
-      <div class="build">
-        <div class="build-main">
-          <p>Because I’m also in the ops and trading work every day, I see firsthand what’s actually broken and decide what gets built first. Then I work prompt-first with AI agents in Claude Code and Cursor to ship it.</p>
-          <p>The speed is real, but I still read and review everything before it goes out. That’s how one person merged 1,600+ PRs across 5 production apps in about a year without skipping the boring parts, like separate environments, CI checks, security scanning and an approval gate on every production deploy.</p>
-          <ul class="tools" aria-label="Tools">{TOOLS.map((t) => <li>{t}</li>)}</ul>
-        </div>
-        <ol class="build-steps">
-          {STEPS.map(([icon, title, text]) => (
-            <li><span class="pi"><Icon name={icon} /></span><div><h3>{title}</h3><p>{text}</p></div></li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="principles">
-    <div class="container">
-      <div class="sec-head"><div><h2>How I work</h2></div></div>
-      <div class="principles">
-        <div class="principle"><span class="pi"><Icon name="scroll-text" /></span><h3>Audit trail by default</h3><p>Every write is attributable and reviewable, so when a regulator asks what happened, the answer comes from a query.</p></div>
-        <div class="principle"><span class="pi"><Icon name="git-compare" /></span><h3>Models assist, rules decide</h3><p>AI does the reading and drafting, but anything that moves money or changes a record goes through deterministic, tested logic.</p></div>
-        <div class="principle"><span class="pi"><Icon name="shield-check" /></span><h3>Small, reversible releases</h3><p>I ship behind feature flags, with separate environments and an explicit approval before anything reaches production.</p></div>
-        <div class="principle"><span class="pi"><Icon name="lock-keyhole" /></span><h3>Encrypted in transit and at rest</h3><p>All five apps serve HTTPS, reach their databases over encrypted connections and keep data encrypted at rest. Their secrets live in a secrets manager, never in the code.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="experience">
-    <div class="container">
-      <div class="sec-head"><div><h2>Experience</h2><p>My background is in trading desks and brokerage ops. I still do the ops work today, and I build the tools for it.</p></div></div>
-      <div class="xp">
-        {JOBS.map((job) => (
-          <div class="xp-row">
-            <div class="xp-when"><b>{job.company}</b><span>{job.place}</span><span class="mono">{job.dates}</span></div>
-            <div class="xp-roles">
-              {job.roles.map((r) => (
-                <div class="xp-role">
-                  <div class="xp-title"><h3>{r.title}</h3>{r.dates && <span class="mono">{r.dates}</span>}</div>
-                  {r.badge && <span class="badge-note">{r.badge}</span>}
-                  {r.org && <p class="org">{r.org}</p>}
-                  <ul>{r.bullets.map((b) => <li>{Array.isArray(b) ? <Fragment><b>{b[0]}:</b> {b[1]}</Fragment> : b}</li>)}</ul>
-                </div>
-              ))}
-            </div>
+    {solos.map((p) => (
+      <article class="solo">
+        <div class="solo-copy">
+          <div class="meta"><span class="idx">{idx(p)}</span><span class="lbl">{p.kicker}</span></div>
+          <h3>{p.name}</h3>
+          <p class="summary">{p.card}</p>
+          <dl class="fields">
+            {p.production && <div class="field"><dt>In production</dt><dd>{sentence(p.production)}</dd></div>}
+            <div class="field"><dt>Stack</dt><dd class="stack">{p.stack.join(' · ')}</dd></div>
+          </dl>
+          <div class="lks">
+            <a class="tl" href={`/projects/${p.slug}`}>Case study<span class="sr-only">: {p.name}</span><Icon name="arrow-right" /></a>
+            {p.status === 'live' && <a class="tl" data-demo href={demoUrl(p)}>Live demo<span class="sr-only">: {p.name}</span><Icon name="arrow-up-right" /></a>}
+            {p.status === 'live' && <span class="host tab">{p.host}.{DOMAIN}</span>}
           </div>
+        </div>
+        {p.slug === 'help-desk' && <HelpDeskFig />}
+      </article>
+    ))}
+  </div></section>
+
+  <section class="sec" id="automations"><div class="w">
+    <div class="sec-head">
+      <p class="lab"><span class="sq" aria-hidden="true"></span>Automations<span class="mu">· {workflows.length} n8n workflows</span></p>
+      <h2>Automations</h2>
+      <div>
+        <p class="intro">Smaller workflows I built in n8n for the operations work around those apps.</p>
+        <p class="note">Each one runs here step by step, on sample data. Simulations run in your browser with invented data.</p>
+      </div>
+    </div>
+    <RunSheet />
+  </div></section>
+
+  <section class="sec" id="how-i-build"><div class="w">
+    <div class="sec-head">
+      <h2>How I build</h2>
+      <div><p class="intro">I build prompt-first every day. It’s fast, but nothing ships that I haven’t read.</p></div>
+    </div>
+    <div class="build">
+      <div class="build-main">
+        <p>Because I’m also in the ops and trading work every day, I see firsthand what’s actually broken and decide what gets built first. Then I work prompt-first with AI agents in Claude Code and Cursor to ship it.</p>
+        <p>The speed is real, but I still read and review everything before it goes out. That’s how one person merged 1,600+ PRs across 5 production apps in about a year without skipping the boring parts, like separate environments, CI checks, security scanning and an approval gate on every production deploy.</p>
+        <ul class="tools" aria-label="Tools">{TOOLS.map((t) => <li>{t}</li>)}</ul>
+      </div>
+      <ol class="flow">
+        {STEPS.map(([title, text], i) => (
+          <li><span class="idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><div><h3>{title}</h3><p>{text}</p></div></li>
         ))}
-      </div>
-      <div class="creds">
-        <div class="cred">
-          <span class="pi"><Icon name="circle-check" /></span>
-          <div><h3>Series 65</h3><p>Uniform Investment Adviser Law Examination</p></div>
-          <span class="badge-live">Active</span>
-        </div>
-        <div class="cred">
-          <span class="pi"><Icon name="graduation-cap" /></span>
-          <div><h3>BBA in Finance</h3><p>Bob Jones University</p></div>
-          <span class="mono cred-when">2019 – 2023</span>
-        </div>
-      </div>
+      </ol>
     </div>
-  </section>
+    <div class="work-h"><h3>How I work</h3></div>
+    <div class="principles">
+      {PRINCIPLES.map(([title, text]) => <div class="principle"><h4>{title}</h4><p>{text}</p></div>)}
+    </div>
+  </div></section>
 
-  <section class="section" id="about">
-    <div class="container">
-      <div class="sec-head"><div><h2>About</h2></div></div>
-      <div class="about">
-        <div class="prose">
-          {ABOUT.map((p) => <p>{p}</p>)}
-          <p><strong>What’s next:</strong> I’d love to stay in fintech or wealthtech, in product, engineering, ops automation or an associate advisor role (my Series 65 helps there), but I’m open to the right role outside it too.</p>
-        </div>
-        <dl class="skills">
-          {SKILLS.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-        </dl>
-      </div>
+  <section class="sec" id="experience"><div class="w">
+    <div class="sec-head">
+      <p class="lab"><span class="sq" aria-hidden="true"></span>Experience<span class="mu">· {JOBS.length} firms</span></p>
+      <h2>Experience</h2>
+      <div><p class="intro">My background is in trading desks and brokerage ops. I still do the ops work today, and I build the tools for it.</p></div>
     </div>
-  </section>
+    <div class="jobs">
+      {JOBS.map((job) => (
+        <article class="job">
+          <div><h3 class="co">{job.company}</h3><p class="co-meta">{job.place}<span class="co-dates tab">{job.dates}</span></p></div>
+          <div>
+            {job.roles.map((r) => {
+              const items = pairs(r);
+              return (
+                <div class="role">
+                  <div class="role-head"><h4>{r.title}</h4>{r.dates && <span class="tab">{r.dates}</span>}</div>
+                  {r.badge && <span class="pill ac">{r.badge}</span>}
+                  {r.org && <p class="org">{r.org}</p>}
+                  {items
+                    ? <dl class="items">{items.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                    : <ul class="plain">{r.bullets.map((b) => <li>{b}</li>)}</ul>}
+                </div>
+              );
+            })}
+          </div>
+        </article>
+      ))}
+    </div>
+    <div class="creds">
+      <div class="cred"><div><h3>Series 65</h3><p>Uniform Investment Adviser Law Examination</p></div><span class="pill ok"><i></i>Active</span></div>
+      <div class="cred"><div><h3>BBA in Finance</h3><p>Bob Jones University</p></div><span class="tab">2019 – 2023</span></div>
+    </div>
+  </div></section>
 
-  <section class="section" id="contact">
-    <div class="container">
-      <div class="contact">
-        <div>
-          <h2>Let’s talk</h2>
-          <p>I build tools for wealth-management operations, and I still do the ops and trading work they’re built for. I’m looking for my next advisor, engineering, product or ops automation role in fintech or wealthtech. I’m also happy to compare notes on ops engineering and internal tools.</p>
-          <p class="contact-note">My code is mostly in private company repos, so the <a href="#work">projects above</a> are the best place to see it.</p>
-          <p class="addr">{LINKS.email}</p>
-          <ul class="facts">
-            <li><Icon name="map-pin" size={15} /> Raleigh, NC · open to remote</li>
-            <li><Icon name="circle-check" size={15} /> Series 65, active</li>
-          </ul>
+  <section class="sec" id="about"><div class="w">
+    <div class="sec-head"><h2>About</h2></div>
+    <div class="about">
+      <div class="prose">
+        <div class="portrait">
+          <Image src={photo} alt="Portrait of Jeremy Hamann" width={88} height={88} densities={[1, 2, 3]} />
+          <div><b>Jeremy Hamann</b><span>Ops, trading &amp; internal tools · Raleigh, NC</span></div>
         </div>
-        <div class="contact-btns">
-          <button class="btn btn-primary" type="button" id="copy-email" data-email={LINKS.email}><Icon name="mail" /> <span>Copy email</span></button>
-          <a class="btn" href={LINKS.resume} download><Icon name="download" /> Résumé (PDF)</a>
-          <a class="btn" href={LINKS.linkedin} target="_blank" rel="noopener"><Icon name="linkedin" size={15} /> LinkedIn</a>
-          <a class="btn" href={LINKS.github} target="_blank" rel="noopener"><Icon name="github" /> GitHub</a>
-        </div>
+        {ABOUT.map((p) => <p>{p}</p>)}
+        <p><strong>What’s next:</strong> I’d love to stay in fintech or wealthtech, in product, engineering, ops automation or an associate advisor role (my Series 65 helps there), but I’m open to the right role outside it too.</p>
       </div>
+      <dl class="skills">
+        {SKILLS.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
     </div>
-  </section>
+  </div></section>
+
+  <Contact slot="band" />
 </Base>
-<script>
-  const b = document.getElementById('copy-email') as HTMLButtonElement | null;
-  b?.addEventListener('click', async () => {
-    const label = b.querySelector('span');
-    try {
-      await navigator.clipboard.writeText(b.dataset.email ?? '');
-      if (label) label.textContent = 'Copied';
-    } catch {
-      if (label) label.textContent = 'Select the address to copy';
-    }
-    setTimeout(() => { if (label) label.textContent = 'Copy email'; }, 2400);
-  });
-</script>

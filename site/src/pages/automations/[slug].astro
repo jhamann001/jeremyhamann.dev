@@ -1,0 +1,109 @@
+---
+// An automation's page: its header and facts, the simulation, then the case study with the same rail as a project's.
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import WorkflowPlayer from '../../components/WorkflowPlayer.astro';
+import { workflows, type Workflow } from '../../data/workflows';
+import { runOf, STATUS } from '../../data/workflows/runs';
+
+export function getStaticPaths() {
+  return workflows.map((workflow) => ({ params: { slug: workflow.slug }, props: { workflow } }));
+}
+interface Props { workflow: Workflow }
+const { workflow: w } = Astro.props;
+const run = runOf(w.slug);
+const [statusCls, statusLabel] = STATUS[run.status];
+const [from, to] = w.name.split(' → ');
+const [kind] = w.kicker.split(' · ');
+const schedule = w.meta.find(([k]) => k === 'Runs')?.[1];
+const [first, ...rest] = w.arch.map(([node]) => node);
+const sentence = w.production.charAt(0).toUpperCase() + w.production.slice(1);
+// A workflow that isn't live yet says where it stands under Status, not in a second field with the same name.
+const prodLabel = w.prodLabel ?? 'In production';
+const merged = prodLabel === 'Status';
+const toc: [string, string][] = [
+  ['overview', 'Overview'], ['problem', 'The problem'], ['built', 'What I built'], ['decisions', 'Key decisions'],
+  ['security', 'Security'], ['architecture', 'Architecture'], ['sim', 'The simulation'],
+];
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<Base title={`${w.name} · Jeremy Hamann`} description={w.summary}>
+  <section class="cs-head au-head">
+    <div class="w">
+      <a class="tl back" href="/#automations"><Icon name="arrow-left" />All automations</a>
+      <div class="au-main">
+        <p class="lab"><span class="sq" aria-hidden="true"></span>{kind}<span class="mu tab">· {run.per ? `${run.when} · ${run.per}` : run.when}</span></p>
+        <h1>{from}{to && <span class="hop"><Icon name="arrow-right" size=".7em" /><span class="sr-only">to </span>{to}</span>}</h1>
+        <p class="lede">{w.summary}</p>
+      </div>
+    </div>
+    <div class="band au-band"><div class="w">
+      <dl class="specs">
+        <div class="spec"><dt>Status</dt><dd><span class={`pill ${statusCls}`}><i></i>{statusLabel}</span>{merged && <p>{sentence}</p>}</dd></div>
+        {schedule && <div class="spec"><dt>Schedule</dt><dd>{schedule}</dd></div>}
+        <div class="spec"><dt>Path</dt><dd class="path">
+          <span class="nd">{first}</span>
+          {rest.map((node) => <span class="hop"><Icon name="arrow-right" size={12} /><span class="nd">{node}</span></span>)}
+        </dd></div>
+        {!merged && <div class="spec"><dt>{prodLabel}</dt><dd>{sentence}</dd></div>}
+      </dl>
+    </div></div>
+  </section>
+
+  <div class="w"><WorkflowPlayer workflow={w} /></div>
+
+  <div class="w cs-body">
+    <nav class="toc" aria-label="On this page">
+      <p class="lab"><span class="sq" aria-hidden="true"></span>On this page</p>
+      {toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+    </nav>
+
+    <div class="cs-content">
+      <details class="toc-m">
+        <summary><span class="lab"><span class="sq" aria-hidden="true"></span>On this page</span><span class="toc-m-n">{toc.length} sections<Icon name="chevron-down" /></span></summary>
+        <nav aria-label="On this page">{toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+      </details>
+
+      <section class="cs-sec" id="overview">
+        <h2>Overview</h2>
+        <p class="cs-lede">{w.overview}</p>
+      </section>
+
+      <section class="cs-sec" id="problem">
+        <h2>The problem</h2>
+        <p class="cs-lede">{w.problem}</p>
+      </section>
+
+      <section class="cs-sec" id="built">
+        <h2>What I built</h2>
+        <ol class="flow built">{w.built.map((b, i) => <li><span class="idx" aria-hidden="true">{pad(i + 1)}</span><p>{b}</p></li>)}</ol>
+      </section>
+
+      <section class="cs-sec" id="decisions">
+        <h2>Key decisions</h2>
+        <div class="cs-dec">{w.decisions.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      </section>
+
+      <section class="cs-sec" id="security">
+        <h2>Security</h2>
+        <div class="prose"><p>{w.security}</p></div>
+      </section>
+
+      <section class="cs-sec" id="architecture">
+        <h2>Architecture</h2>
+        <ol class="cs-arch" style={`--n:${w.arch.length}`}>
+          {w.arch.map(([name, sub], i) => (
+            <li>
+              {i > 0 && <span class="arr" aria-hidden="true"><Icon name="arrow-right" size={15} /></span>}
+              <span class="idx" aria-hidden="true">{String.fromCharCode(65 + i)}</span><h3>{name}</h3><p>{sub}</p>
+            </li>
+          ))}
+        </ol>
+        <p class="cap"><b>This simulation</b>Static page · sample data · runs in your browser</p>
+      </section>
+    </div>
+  </div>
+</Base>
+<script>
+  import '../../scripts/toc-spy';
+</script>

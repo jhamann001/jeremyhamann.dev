@@ -1,104 +1,167 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import Preview from '../../components/Preview.astro';
+import Contact from '../../components/Contact.astro';
 import { Image } from 'astro:assets';
-import { projects, DOMAIN, type Project } from '../../data/projects';
+import { DOMAIN, number, ordered, type Project } from '../../data/projects';
+import type { Screen } from '../../data/screens';
 
 export function getStaticPaths() {
-  return projects.map((project, i) => ({ params: { slug: project.slug }, props: { project, next: projects[(i + 1) % projects.length] } }));
+  return ordered.map((project, i) => ({ params: { slug: project.slug }, props: { project, next: ordered[(i + 1) % ordered.length] } }));
 }
 interface Props { project: Project; next: Project }
 const { project: p, next } = Astro.props;
 const live = p.status === 'live';
 const demoUrl = `https://${p.host}.${DOMAIN}`;
+const hero = live ? p.hero : undefined;
 const gallery = live ? p.gallery ?? [] : [];
+
 const toc = [
-  ...(p.numbers ? [['numbers', 'In numbers']] : []),
-  ['overview', 'Overview'], ['problem', 'Problem'], ['built', 'What I built'],
+  ...(p.numbers ? [['numbers', 'The build in numbers']] : []),
+  ['problem', 'The problem'], ['built', 'What I built'],
   ...(gallery.length ? [['screens', 'In the app']] : []),
-  ['decisions', 'Decisions'], ...(p.security ? [['security', 'Security']] : []), ['architecture', 'Architecture'], ['demo', 'The demo'],
+  ['decisions', 'Key decisions'], ...(p.security ? [['security', 'Security and encryption']] : []),
+  ['architecture', 'Architecture'], ['demo', 'The demo'],
 ];
-const demoArch: [string, string][] = [['Cloudflare Worker', `${p.host}.${DOMAIN}`], ['Container', 'same app · demo build'], ['Neon Postgres', 'synthetic seed · nightly reset']];
+const fields: [string, string][] = [
+  ...(p.production ? [['In production', p.production.charAt(0).toUpperCase() + p.production.slice(1)] as [string, string]] : []),
+  ...p.meta,
+];
+const pad = (n: number) => String(n).padStart(2, '0');
+// "62 pages" is the figure 62 with its unit set small.
+const figure = (value: string) => value.match(/^(\S+)(?: (.+))?$/)!.slice(1);
+const paras = (text: string) => text.split('\n\n');
+// A phone shows the hero zoomed in on its main content.
+const crop = (s: Screen) => (s.crop ? `--zp:${s.crop[0]};--op:${s.crop[1]}` : undefined);
 ---
 <Base title={`${p.name} · Jeremy Hamann`} description={p.summary}>
-  <div style={`--c:${p.color}`}>
-    <section class="case-head">
-      <div class="container">
-        <a class="back" href="/#work"><Icon name="arrow-left" size={15} /> All projects</a>
-        <div class="case-kicker">
-          <span class="app-dot"><Icon name={p.icon} size={13} /></span>{p.kicker} · Case study
-          {live ? <span class="badge-live">Live demo</span> : <span class="badge-soon">Demo coming soon</span>}
-        </div>
+  <section class="cs-head"><div class="w">
+    <a class="tl back" href="/#work"><Icon name="arrow-left" />All projects</a>
+    <div class="cs-grid">
+      <div class="cs-main">
+        <div class="meta"><span class="idx">{number(p)}</span><span class="lbl">{p.kicker}</span></div>
         <h1>{p.name}</h1>
-        <p class="sub">{p.summary}</p>
-        <dl class="meta">
-          {p.meta.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-          <div><dt>Links</dt><dd>{live ? <a class="link" data-demo="warm" href={demoUrl}>Live demo <Icon name="arrow-up-right" size={14} /></a> : <span class="link muted">Live demo soon</span>}</dd></div>
+        <p class="lede">{p.summary}</p>
+        <div class="actions">
+          {live
+            ? <Fragment><a class="btn btn-primary" data-demo="warm" href={demoUrl}>Open live demo<Icon name="arrow-up-right" /></a><span class="host tab">{p.host}.{DOMAIN}</span></Fragment>
+            : <span class="pill am"><i></i>Demo coming soon</span>}
+        </div>
+      </div>
+      <div class="cs-spec">
+        <dl class="fields">
+          {fields.map(([k, v]) => <div class="field"><dt>{k}</dt><dd>{v}</dd></div>)}
+          <div class="field"><dt>Stack</dt><dd class="stack">{p.stack.join(' · ')}</dd></div>
         </dl>
       </div>
-    </section>
+    </div>
+  </div></section>
 
-    <div class="container"><div class="case-preview"><Preview project={p} wide /></div></div>
-
-    <section class="section-case">
-      <div class="container">
-        <div class="case-grid">
-          <nav class="toc" aria-label="On this page">
-            <span>On this page</span>
-            {toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
-          </nav>
-          <div>
-            {p.numbers && (
-              <div class="case-sec" id="numbers"><h2>The build in numbers</h2>
-                <dl class="nums">{p.numbers.map(([n, d]) => <div><dt>{n}</dt><dd>{d}</dd></div>)}</dl>
-                <p class="nums-note">I counted these from the production repository and its GitHub history on November 2, 2026.</p>
-              </div>
-            )}
-            <div class="case-sec" id="overview"><h2>Overview</h2><p>{p.summary}</p></div>
-            <div class="case-sec" id="problem"><h2>The problem</h2><p>{p.problem}</p></div>
-            <div class="case-sec" id="built"><h2>What I built</h2>
-              <ul class="feat">{p.built.map((b) => <li><Icon name="check" /><span>{b}</span></li>)}</ul>
-            </div>
-            {gallery.length > 0 && (
-              <div class="case-sec" id="screens"><h2>In the app</h2>
-                <div class="gallery">
-                  {gallery.map((s) => (
-                    <figure>
-                      <Image class="shot-light" src={s.light} alt={s.alt} widths={[760, 1520]} sizes="(min-width: 1080px) 760px, 100vw" />
-                      <Image class="shot-dark" src={s.dark} alt={s.alt} widths={[760, 1520]} sizes="(min-width: 1080px) 760px, 100vw" />
-                      {s.caption && <figcaption>{s.caption}</figcaption>}
-                    </figure>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div class="case-sec" id="decisions"><h2>Key decisions</h2>
-              <div class="dec">{p.decisions.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
-            </div>
-            {p.security && <div class="case-sec" id="security"><h2>Security and encryption</h2><p>{p.security}</p></div>}
-            <div class="case-sec" id="architecture"><h2>Architecture</h2>
-              <div class="arch">
-                <div class="arch-row"><span class="arch-label">Production</span>
-                  <div class="arch-flow">{p.arch.map(([n, s], i) => <Fragment>{i > 0 && <span class="arch-link" />}<div class="arch-node"><b>{n}</b><span>{s}</span></div></Fragment>)}</div>
-                </div>
-                <div class="arch-row"><span class="arch-label">Public demo</span>
-                  <div class="arch-flow">{demoArch.map(([n, s], i) => <Fragment>{i > 0 && <span class="arch-link" />}<div class="arch-node"><b>{n}</b><span>{s}</span></div></Fragment>)}</div>
-                </div>
-                <p class="stack">{p.stack.join(' · ')}</p>
-              </div>
-            </div>
-            <div class="case-sec" id="demo"><h2>The demo</h2><p>{p.demo}</p>
-              <div class="cta">
-                {live
-                  ? <Fragment><div><h3>See it running</h3><p>Sign in as any demo user. Nothing you do leaves the demo, and it resets every day.</p></div><a class="btn btn-primary" data-demo="warm" href={demoUrl}>Open live demo <Icon name="arrow-up-right" /></a></Fragment>
-                  : <Fragment><div><h3>Live demo in progress</h3><p>I’m rebuilding this demo on synthetic data, and this page will link to it when it ships.</p></div><span class="badge-soon">Coming soon</span></Fragment>}
-              </div>
-            </div>
-            <div class="next"><a href={`/projects/${next.slug}`}><small>Next project</small><b>{next.name} <Icon name="arrow-right" size={15} /></b></a></div>
-          </div>
+  {hero && (
+    <div class="w">
+      <figure class="cs-hero">
+        <div class="stage cs-stage">
+          <div class="frame cut"><span class="shot"><Image src={hero.light} alt="" style={crop(hero)} widths={[720, 1440, 2400]} sizes="(min-width: 1440px) 1088px, 90vw" loading="eager" /></span></div>
         </div>
-      </div>
-    </section>
+        <figcaption class="cap"><b>Fig. 1</b><span>{hero.caption ?? hero.alt}</span></figcaption>
+      </figure>
+    </div>
+  )}
+
+  <div class="w cs-body">
+    <nav class="toc" aria-label="On this page">
+      <p class="lab"><span class="sq" aria-hidden="true"></span>On this page</p>
+      {toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+    </nav>
+
+    <div class="cs-content">
+      <details class="toc-m">
+        <summary><span class="lab"><span class="sq" aria-hidden="true"></span>On this page</span><span class="toc-m-n">{toc.length} sections<Icon name="chevron-down" /></span></summary>
+        <nav aria-label="On this page">{toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+      </details>
+
+      {p.numbers && (
+        <section class="cs-sec" id="numbers">
+          <h2>The build in numbers</h2>
+          <div class="cs-figs">
+            <div class="cs-scols" role="list">
+              {p.numbers.map(([value, text]) => {
+                const [n, unit] = figure(value);
+                return <div class="sc" role="listitem"><p class="sv tab">{n}{unit && <small>{unit}</small>}</p><p class="cs-s">{text}</p></div>;
+              })}
+            </div>
+            {p.numbersAsOf && <p class="cs-asof tab">As of {p.numbersAsOf}</p>}
+          </div>
+        </section>
+      )}
+
+      <section class="cs-sec" id="problem">
+        <h2>The problem</h2>
+        <p class="cs-lede">{p.problem}</p>
+      </section>
+
+      <section class="cs-sec" id="built">
+        <h2>What I built</h2>
+        <ol class="cs-built">{p.built.map((b, i) => <li><span class="idx" aria-hidden="true">{pad(i + 1)}</span><p>{b}</p></li>)}</ol>
+      </section>
+
+      {gallery.length > 0 && (
+        <section class="cs-sec" id="screens">
+          <h2>In the app</h2>
+          <div class="cs-gallery">
+            {gallery.map((s, i) => (
+              <figure>
+                <div class="cs-mat"><div class="frame cut"><span class="shot"><Image src={s.light} alt={s.alt} widths={[720, 1440, 2400]} sizes="(min-width: 1440px) 980px, 90vw" /></span></div></div>
+                {s.caption && <figcaption class="cap"><b>Fig. {i + 2}</b><span>{s.caption}</span></figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="cs-sec" id="decisions">
+        <h2>Key decisions</h2>
+        <div class="cs-dec">{p.decisions.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      </section>
+
+      {p.security && (
+        <section class="cs-sec" id="security">
+          <h2>Security and encryption</h2>
+          <div class="prose">{paras(p.security).map((t) => <p>{t}</p>)}</div>
+        </section>
+      )}
+
+      <section class="cs-sec" id="architecture">
+        <h2>Architecture</h2>
+        <ol class="cs-arch" style={`--n:${p.arch.length}`}>
+          {p.arch.map(([name, sub], i) => (
+            <li>
+              {i > 0 && <span class="arr" aria-hidden="true"><Icon name="arrow-right" size={15} /></span>}
+              <span class="idx" aria-hidden="true">{String.fromCharCode(65 + i)}</span><h3>{name}</h3><p>{sub}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="cs-sec" id="demo">
+        <h2>The demo</h2>
+        <div class="prose">{paras(p.demo).map((t) => <p>{t}</p>)}</div>
+        <div class="cs-run">
+          {live
+            ? <Fragment><div><h3>See it running</h3><p>Sign in as any demo user. Nothing you do leaves the demo, and it resets every day.</p></div><a class="btn btn-primary" data-demo="warm" href={demoUrl}>Open live demo<Icon name="arrow-up-right" /></a></Fragment>
+            : <Fragment><div><h3>Live demo in progress</h3><p>I’m rebuilding this demo on synthetic data, and this page will link to it when it ships.</p></div><span class="pill am"><i></i>Coming soon</span></Fragment>}
+        </div>
+      </section>
+
+      <a class="cs-next" href={`/projects/${next.slug}`}>
+        <span class="lab"><span class="sq" aria-hidden="true"></span>Next record</span>
+        <span class="cs-next-t"><span class="idx">{number(next)}</span>{next.name}<Icon name="arrow-right" size={28} /></span>
+      </a>
+    </div>
   </div>
+
+  <Contact slot="band" />
 </Base>
+<script>
+  import '../../scripts/toc-spy';
+</script>

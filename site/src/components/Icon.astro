@@ -1,6 +1,7 @@
 ---
 // Renders a Lucide icon (lucide-static, ISC) as inline SVG. Brand marks Lucide no longer ships live in BRANDS.
-interface Props { name: string; size?: number; class?: string }
+// `size` is in pixels, or any CSS length (such as '.7em') for an icon that scales with its text.
+interface Props { name: string; size?: number | string; class?: string }
 const { name, size = 16, class: cls = '' } = Astro.props;
 
 // GitHub mark from Octicons (MIT); LinkedIn mark from Simple Icons (CC0).
@@ -20,5 +21,6 @@ const svg = raw
   .replace(/<svg[^>]*>/, (tag) => tag.replace(/\s(width|height)="[^"]*"/g, ''))
   .replace('<svg', '<svg aria-hidden="true" focusable="false"')
   .replace(/stroke-width="2"/, 'stroke-width="1.75"');
+const dim = typeof size === 'number' ? `${size}px` : size;
 ---
-<span class:list={['icon', cls]} style={`width:${size}px;height:${size}px`} set:html={svg} />
+<span class:list={['icon', cls]} style={`width:${dim};height:${dim}`} set:html={svg} />

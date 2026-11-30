@@ -1,12 +1,39 @@
 ---
+// The not-found page: the address that missed, the three places most people are after, and a filing grid with
+// one slot empty. The ink band carries only the footer.
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+
+const PLACES: [string, string][] = [
+  ['Selected projects', '/#work'],
+  ['Automations', '/#automations'],
+  ['Get in touch', '/#contact'],
+];
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <Base title="Page not found · Jeremy Hamann" description="This page does not exist." noindex>
-  <section class="notfound">
-    <div class="container">
-      <h1>Page not found</h1>
-      <p>The page you were looking for doesn’t exist or has moved.</p>
-      <a class="btn" href="/">Back to the home page</a>
+  <section class="nf"><div class="w nf-grid">
+    <div class="nf-copy">
+      <p class="lab"><span class="sq" aria-hidden="true"></span>Error</p>
+      <h1>Not found</h1>
+      <p class="lede">Nothing is filed at <span data-path>this address</span>.</p>
+      <p class="nf-sub">The page may have moved when the site was reorganized. These are the places most people are looking for.</p>
+      <ol class="nf-links">
+        {PLACES.map(([label, href], i) => (
+          <li><a href={href}><span class="idx" aria-hidden="true">{pad(i + 1)}</span><span class="t">{label}</span><Icon name="arrow-right" size={20} /></a></li>
+        ))}
+      </ol>
     </div>
-  </section>
+    <div class="stage nf-stage" aria-hidden="true">
+      <div class="files">{Array.from({ length: 30 }, (_, i) => <i class={i === 13 ? 'gap' : undefined}></i>)}</div>
+    </div>
+  </div></section>
 </Base>
+<script>
+  // The page is served at the address that missed, so name it.
+  const path = document.querySelector<HTMLElement>('[data-path]');
+  if (path && location.pathname !== '/404' && location.pathname !== '/404.html') {
+    path.textContent = location.pathname;
+    path.className = 'nf-path tab';
+  }
+</script>

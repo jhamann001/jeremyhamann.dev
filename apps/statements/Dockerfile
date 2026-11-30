@@ -51,4 +51,7 @@ USER appuser
 
 ENV PORT=8080
 
-CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 600"]
+# exec hands the shell's place to uvicorn, so Cloudflare's stop signal (SIGTERM, sent when the demo goes to sleep)
+# reaches the app; a shell left as the container's first process ignores it and the container never sleeps. Requests
+# still open after 10 seconds are cut off so the shutdown always finishes.
+CMD ["sh", "-c", "exec uvicorn server:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 600 --timeout-graceful-shutdown 10"]

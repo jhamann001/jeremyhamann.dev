@@ -39,3 +39,10 @@ site/src/data/projects.ts	aoa
 README.md	always-on-advice
 README.md	aoa
 site/worker/index.js	aoa
+# The workflow simulations name the CRM they read or write (Practifi) in their data files and the rule tests only: the
+# approved plan keeps vendor names (Jeremy, 2026-11-14); the player and pages read it from the data.
+site/src/data/workflows/withdrawals.ts	practifi
+site/src/data/workflows/funding.ts	practifi
+site/src/data/workflows/crm.ts	practifi
+site/src/data/workflows/closeout.ts	practifi
+site/test/workflows.test.mjs	practifi

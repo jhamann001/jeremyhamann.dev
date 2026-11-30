@@ -1,0 +1,16 @@
+---
+// The help desk's redrawn ticket queue, on the demo's sample data.
+import Icon from '../Icon.astro';
+---
+<div class="mtop" role="img" aria-label="WM Help Desk, redrawn: ticket queues with SLA clocks, a redacted account number and a verified audit ledger"><div class="card">
+  <div class="card-h"><span class="app">H</span><b>Ticket queues</b><span class="r"><span class="pill mu">Demo data</span></span></div>
+  <div class="q-tabs"><span class="on">Client service <b>14</b></span><span>Operations <b>9</b></span><span>Compliance <b>3</b></span></div>
+  <ul class="qt">
+    <li class="hd"><span>Ticket</span><span>Subject</span><span class="q">Queue</span><span>SLA</span></li>
+    <li><span class="id tab">HD-2318</span><span class="sub">Beneficiary change form</span><span class="q">Client service</span><span class="sla tab late">0:42 left</span></li>
+    <li><span class="id tab">HD-2316</span><span class="sub">Wire confirmation<span class="red">acct redacted</span></span><span class="q">Client service</span><span class="sla tab">3:10 left</span></li>
+    <li><span class="id tab">HD-2311</span><span class="sub">Address update</span><span class="q">Client service</span><span class="sla tab">5:55 left</span></li>
+    <li><span class="id tab">HD-2307</span><span class="sub">Cost basis question</span><span class="q">Client service</span><span class="sla tab">7:20 left</span></li>
+  </ul>
+  <p class="ledger"><span class="ok"><Icon name="check" size={10} /></span><b>Audit ledger verified</b><span class="tab">412 entries · chain intact</span></p>
+</div></div>

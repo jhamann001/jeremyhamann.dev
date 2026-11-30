@@ -16,14 +16,20 @@ export const PROOF: Proof[] = [
   { value: '640+', label: 'Account transfers tracked', sub: 'Across 37 custodians in the ACAT Tracker' },
   { value: '~$124M', label: 'AUM billed automatically', sub: 'Billing cycle moved from mid-month to the first 4 days' },
   { value: '<60', unit: 'sec', label: 'Per-client statement review', sub: 'Down from 30–45 minutes' },
-  { value: 'S65', label: 'Series 65, active', sub: 'Alongside daily ops and trading work' },
+];
+// When the figures above were last counted.
+export const AS_OF = 'November 2026';
+
+// The facts row under the figures.
+export const FACTS: [string, string][] = [
+  ['Open to', 'Engineering, product and ops automation roles in fintech and wealthtech, and associate advisor roles'],
+  ['Based in', 'Raleigh, NC · Remote-friendly'],
+  ['License', 'Series 65, active'],
 ];
 
-// The note under the proof figures on why GitHub looks quiet. It names the employer, so it lives here.
-export const PRIVATE_WORK = {
-  note: 'Most of this work lives in Evergreen Wealth’s private company repos, which is why my GitHub looks pretty quiet. The demos below rebuild these tools on synthetic data and are the best way to see what I’ve built.',
-  link: 'See the projects',
-};
+// The note in the projects heading on why GitHub looks quiet. It names the employer, so it lives here.
+export const PRIVATE_WORK =
+  'Most of this work lives in Evergreen Wealth’s private company repos, which is why my GitHub looks pretty quiet. The demos below rebuild these tools on synthetic data and are the best way to see what I’ve built.';
 
 // A bullet is plain text, or [label, text] for a bullet that leads with a bold label, as on the résumé PDF.
 export type Bullet = string | [label: string, text: string];

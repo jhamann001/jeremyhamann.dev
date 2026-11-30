@@ -1,21 +1,72 @@
 ---
 import Icon from './Icon.astro';
 import { LINKS } from '../data/profile';
+
+// Page links, in home-page order. Below 1280px they move into the Menu sheet with the résumé and contact links.
+const PAGES = [
+  ['Work', '/#work'],
+  ['Automations', '/#automations'],
+  ['How I build', '/#how-i-build'],
+  ['Experience', '/#experience'],
+  ['About', '/#about'],
+];
+// A case study sits under Work and an automation page under Automations, so the nav marks that section.
+const path = Astro.url.pathname;
+const section = path.startsWith('/projects/') ? '/#work' : path.startsWith('/automations/') ? '/#automations' : undefined;
+const current = (href: string) => (href === section ? 'true' : undefined);
 ---
 <header class="nav">
-  <div class="container">
-    <a class="logo" href="/" aria-label="Jeremy Hamann, home"><span class="logo-mark" aria-hidden="true">JH</span>Jeremy Hamann</a>
-    <nav class="nav-links" aria-label="Main">
-      <a href="/#work">Work</a>
-      <a href="/#how-i-build">How I build</a>
-      <a href="/#experience">Experience</a>
-      <a href="/#about">About</a>
+  <div class="w nav-in">
+    <a class="wm" href="/"><span class="sq" aria-hidden="true"></span>Jeremy Hamann</a>
+    <nav class="links" aria-label="Main">
+      {PAGES.map(([label, href]) => <a href={href} aria-current={current(href)}>{label}</a>)}
     </nav>
-    <div class="nav-right">
-      <a class="icon-btn" href={LINKS.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn"><Icon name="linkedin" size={17} /></a>
-      <a class="icon-btn" href={LINKS.github} target="_blank" rel="noopener" aria-label="GitHub"><Icon name="github" size={18} /></a>
-      <a class="btn btn-sm" href={LINKS.resume} download><Icon name="download" size={15} /> Résumé</a>
-      <a class="btn btn-sm btn-primary" href="/#contact">Get in touch</a>
+    <div class="nav-r">
+      <a class="tl" href={LINKS.resume} download><Icon name="download" />Résumé</a>
+      <a class="btn btn-primary btn-sm" href="/#contact">Get in touch</a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="site-menu">
+        <Icon name="menu" class="i-open" /><Icon name="x" class="i-close" />Menu
+      </button>
+    </div>
+  </div>
+  <div class="sheet" id="site-menu" hidden>
+    <div class="w">
+      <nav aria-label="Menu">
+        {PAGES.map(([label, href]) => <a href={href} aria-current={current(href)}>{label}</a>)}
+      </nav>
+      <div class="sheet-act">
+        <a class="btn" href={LINKS.resume} download><Icon name="download" />Résumé</a>
+        <a class="btn btn-primary" href="/#contact">Get in touch</a>
+      </div>
     </div>
   </div>
 </header>
+<script>
+  // The Menu sheet: the button toggles it; Escape closes it and returns focus to the button. Following a link,
+  // clicking outside, tabbing out of the header or widening past 1280px also close it.
+  const header = document.querySelector<HTMLElement>('header.nav')!;
+  const button = header.querySelector<HTMLButtonElement>('.menu')!;
+  const sheet = header.querySelector<HTMLElement>('#site-menu')!;
+  const wide = matchMedia('(min-width: 1280px)');
+
+  function setOpen(open: boolean, refocus = false): void {
+    sheet.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (!open && refocus) button.focus();
+  }
+
+  button.addEventListener('click', () => setOpen(sheet.hidden));
+  sheet.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !sheet.hidden) setOpen(false, true);
+  });
+  document.addEventListener('click', (event) => {
+    if (!sheet.hidden && !header.contains(event.target as Node)) setOpen(false);
+  });
+  header.addEventListener('focusout', (event) => {
+    if (!sheet.hidden && !header.contains(event.relatedTarget as Node | null)) setOpen(false);
+  });
+  wide.addEventListener('change', () => { if (wide.matches) setOpen(false); });
+</script>
