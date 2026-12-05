@@ -9,20 +9,18 @@ const PLACES: [string, string][] = [
   ['Automations', '/#automations'],
   ['Get in touch', '/#contact'],
 ];
-const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <Base title="Page not found · Jeremy Hamann" description="This page does not exist." noindex>
   <section class="nf"><div class="w nf-grid">
     <div class="nf-copy">
-      <p class="lab"><span class="sq" aria-hidden="true"></span>Error</p>
       <h1>Not found</h1>
       <p class="lede">Nothing is filed at <span data-path>this address</span>.</p>
       <p class="nf-sub">The page may have moved when the site was reorganized. These are the places most people are looking for.</p>
-      <ol class="nf-links">
-        {PLACES.map(([label, href], i) => (
-          <li><a href={href}><span class="idx" aria-hidden="true">{pad(i + 1)}</span><span class="t">{label}</span><Icon name="arrow-right" size={20} /></a></li>
+      <ul class="nf-links">
+        {PLACES.map(([label, href]) => (
+          <li><a href={href}><span class="t">{label}</span><Icon name="arrow-right" size={20} /></a></li>
         ))}
-      </ol>
+      </ul>
     </div>
     <div class="stage nf-stage" aria-hidden="true">
       <div class="files">{Array.from({ length: 30 }, (_, i) => <i class={i === 13 ? 'gap' : undefined}></i>)}</div>

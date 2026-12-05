@@ -7,10 +7,10 @@ type StepData = [StepState, string, Pair[]];
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 const ids = (time: string, head: string, count: string, tag: CardMessage['tag'], extra: string[] = []): CardMessage => ({
-  kind: 'card', time, from: 'Practifi', icon: 'database', head, lines: [`${count} IDs`, ...extra], ids: ['Id only: no names, no other fields'], tag,
+  kind: 'card', time, from: 'Practifi', head, lines: [`${count} IDs`, ...extra], ids: ['Id only: no names, no other fields'], tag,
 });
 const keys = (time: string, count: string, tag: CardMessage['tag']): CardMessage => ({
-  kind: 'card', time, from: 'Advisor platform', icon: 'key-round', head: 'Source keys to match', lines: [`${count} keys: households, contacts, deals, transfers, emails, activities, tasks, appointments`], tag,
+  kind: 'card', time, from: 'Advisor platform', head: 'Source keys to match', lines: [`${count} keys: households, contacts, deals, transfers, emails, activities, tasks, appointments`], tag,
 });
 
 // The feed's half of a 6:30 run.
@@ -34,19 +34,19 @@ const SKIP_FEED: Record<string, StepData> = {
 
 function feedResult(households: number, contacts: number, batches: number): CardBlock {
   return {
-    type: 'card', icon: 'upload', label: 'Feed result', status: 'Saved', title: 'Household and contact keys sent to the advisor platform',
+    type: 'card', label: 'Feed result', status: 'Saved', title: 'Household and contact keys sent to the advisor platform',
     meta: [['Batches', String(batches)], ['Households saved', fmt(households)], ['Contacts saved', fmt(contacts)], ['Rejected', '0']],
   };
 }
 function health(rows: string, open: string): CardBlock {
   return {
-    type: 'card', icon: 'heart-pulse', label: 'Reconciliation result', status: 'Healthy', title: 'Every key matches a current, active record',
+    type: 'card', label: 'Reconciliation result', status: 'Healthy', title: 'Every key matches a current, active record',
     meta: [['Source keys', rows], ['Unmatched', '0'], ['Out of date', '0'], ['Inactive', '0'], ['Open exceptions', open]],
     lines: [['Open exceptions are reported, not failed on: a person works through them.']],
   };
 }
 function coverage(rows: string[][]): TableBlock {
-  return { type: 'table', icon: 'table', label: 'Coverage check', title: 'Coverage by source', tabs: [{ name: 'By source', columns: ['Source', 'Keys', 'Matched', 'Unmatched', 'Out of date'], rows }] };
+  return { type: 'table', label: 'Coverage check', title: 'Coverage by source', tabs: [{ name: 'By source', columns: ['Source', 'Keys', 'Matched', 'Unmatched', 'Out of date'], rows }] };
 }
 const COVER = (contacts = '12,400'): string[][] => [
   ['CRM households', '7,200', '7,200', '0', '0'],
@@ -67,13 +67,11 @@ export const crm: Workflow = {
   slug: 'crm-sync',
   name: 'CRM Feed + Reconciliation',
   kicker: 'Automation · n8n',
-  color: 'var(--flow)',
-  icon: 'refresh-cw',
+  role: 'Designed and built',
   card: 'Two workflows keep the advisor platform in step with Practifi: a daily feed of every household and contact ID, and a check every 15 minutes that each one matches a current record.',
   production: 'the feed runs every morning at 6:30 AM ET; the reconciliation runs every 15 minutes, every day.',
   summary: 'Two workflows keep the advisor platform in step with Practifi: a daily feed of every household and contact ID, and a check every 15 minutes that each one matches a current record.',
   overview: 'The feed sends the advisor platform a key-only list of every household and contact in Practifi: IDs, no names. Every 15 minutes the reconciliation asks the platform to match every key it holds to a record, rebuild the links between households, contacts, deals and transfers, and check coverage. If any key is unmatched, out of date or inactive, the run fails.',
-  stack: ['n8n', 'JavaScript', 'Salesforce API', 'REST API'],
   meta: [['Runs', 'Daily 6:30 AM · every 15 min'], ['Reads', 'Practifi IDs'], ['Writes', 'Advisor platform'], ['Built with', 'n8n · JavaScript']],
   problem: 'The advisor platform keeps its own records of households, contacts, deals and transfers, and each one has to point at the right Practifi record. Without a check, a new contact or a merged household quietly drifts out of step, and nobody finds out until a report is wrong.',
   built: [
@@ -93,22 +91,21 @@ export const crm: Workflow = {
   ],
   security: 'The feed reads record IDs from Practifi and nothing else. Both workflows write only to the advisor platform, over authenticated requests, and only in production. This page uses invented counts.',
   arch: [['Practifi', 'household and contact IDs'], ['n8n', 'feed · reconciliation'], ['Advisor platform', 'match · link · check'], ['n8n', 'healthy or fail']],
-  demo: 'The runs play in your browser from prepared sample data: the same steps, checks and results as the production workflows, with invented counts. Nothing here reaches Practifi, n8n or the advisor platform.',
   systems: { in: 'Practifi', run: 'n8n', out: 'Advisor platform' },
   alerts: { sender: 'Practifi', title: 'Record IDs' },
   tagAfter: 'batch',
   inputNoun: ['source', 'sources'],
   outLabel: 'Sent to the advisor platform',
   steps: [
-    { id: 'schedule', name: 'Schedules', icon: 'clock', desc: 'The feed at 6:30 AM ET; the reconciliation every 15 minutes.' },
-    { id: 'guard', name: 'Production only', icon: 'shield-check', desc: 'Carries on only when the platform address is production’s, exactly.' },
-    { id: 'query', name: 'Read every CRM ID', icon: 'database', desc: 'Feed · Practifi: every household and contact ID.' },
-    { id: 'batch', name: 'Check and batch the keys', icon: 'code', desc: 'Feed · checks each ID’s shape, removes duplicates, makes batches of 5,000.' },
-    { id: 'send', name: 'Send the batches', icon: 'upload', desc: 'Feed · advisor platform: one batch at a time.' },
-    { id: 'reconcile', name: 'Match every key to a record', icon: 'link', desc: 'Reconciliation · advisor platform: create or refresh each match.' },
-    { id: 'links', name: 'Rebuild the links', icon: 'git-merge', desc: 'Reconciliation · contacts, deals and transfers to their households.' },
-    { id: 'coverage', name: 'Check coverage', icon: 'scan-search', desc: 'Reconciliation · read-only count of unmatched, out-of-date and inactive keys.' },
-    { id: 'health', name: 'Healthy or fail', icon: 'heart-pulse', desc: 'All three counts at zero is healthy; anything else fails the run.' },
+    { id: 'schedule', name: 'Schedules', desc: 'The feed at 6:30 AM ET; the reconciliation every 15 minutes.' },
+    { id: 'guard', name: 'Production only', desc: 'Carries on only when the platform address is production’s, exactly.' },
+    { id: 'query', name: 'Read every CRM ID', desc: 'Feed · Practifi: every household and contact ID.' },
+    { id: 'batch', name: 'Check and batch the keys', desc: 'Feed · checks each ID’s shape, removes duplicates, makes batches of 5,000.' },
+    { id: 'send', name: 'Send the batches', desc: 'Feed · advisor platform: one batch at a time.' },
+    { id: 'reconcile', name: 'Match every key to a record', desc: 'Reconciliation · advisor platform: create or refresh each match.' },
+    { id: 'links', name: 'Rebuild the links', desc: 'Reconciliation · contacts, deals and transfers to their households.' },
+    { id: 'coverage', name: 'Check coverage', desc: 'Reconciliation · read-only count of unmatched, out-of-date and inactive keys.' },
+    { id: 'health', name: 'Healthy or fail', desc: 'All three counts at zero is healthy; anything else fails the run.' },
   ],
   scenarios: [
     {

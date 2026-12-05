@@ -89,14 +89,14 @@ function review(m: Month, b: ReturnType<typeof accountBilling>, time: string): S
   return { type: 'slack', channel: 'Billing review channel', time, sender: 'n8n', title: 'Schwab billing workbook ready for review', lines, buttons: [file(m)] };
 }
 const recorded = (m: Month): CardBlock => ({
-  type: 'card', icon: 'database', label: 'Run state saved in n8n', status: 'COMPLETED', title: `${m.name} 2026 marked complete`,
+  type: 'card', label: 'Run state saved in n8n', status: 'COMPLETED', title: `${m.name} 2026 marked complete`,
   meta: [['billing_month', m.key], ['delivery_route', 'RIA_REVIEW_DRIVE_ARCHIVED'], ['drive_upload_status', 'SUCCEEDED'], ['output_file_name', file(m)]],
 });
 
 function files(m: Month, found: number, tag: CardMessage['tag'], extra: string[] = []): CardMessage {
   const mm = m.key.slice(5);
   return {
-    kind: 'card', time: `month=${mm}/`, from: 'S3 · Schwab daily drop', icon: 'files', head: `${m.name} 2026: ${found} daily files`,
+    kind: 'card', time: `month=${mm}/`, from: 'S3 · Schwab daily drop', head: `${m.name} 2026: ${found} daily files`,
     lines: [`CRS2026${mm}01.RPS … one per business day`, ...extra], ids: [`schwab/master=<master>/year=2026/month=${mm}/day=DD/`], tag,
   };
 }
@@ -120,14 +120,11 @@ export const billing: Workflow = {
   slug: 'schwab-billing',
   name: 'Schwab Monthly Billing Review',
   kicker: 'Automation · n8n',
-  color: 'var(--flow)',
-  icon: 'receipt',
+  role: 'Designed and built',
   card: 'A month of Schwab daily balance files becomes a six-tab billing workbook: average daily balances, fees, and which accounts need cash raised. A person reviews it before anything is billed.',
-  prodLabel: 'Status',
-  production: 'built and tested with manual runs; not scheduled yet, so it runs only when someone starts it.',
+  production: 'runs at 9 AM ET during the first week of each month and delivers the review workbook to Drive and Slack.',
   summary: 'A month of Schwab daily balance files becomes a six-tab billing workbook: average daily balances, fees, and which accounts need cash raised, for a person to review.',
   overview: 'In the first week of each month, the workflow reads every daily Schwab balance file for the month before from S3. It builds a calendar-day balance for each account, works out the average daily balance and the advisory fee, and checks whether settled cash covers it. The result is a six-tab workbook, archived to Drive and posted to Slack for review. If a file is missing or doesn’t check out, operations gets an alert instead.',
-  stack: ['n8n', 'JavaScript', 'AWS S3', 'Google Drive', 'Slack API'],
   meta: [['Runs', 'First week of each month'], ['Reads', 'Schwab files in S3'], ['Writes', 'Workbook · Drive · Slack'], ['Built with', 'n8n · JavaScript']],
   problem: 'Monthly billing meant pulling a month of custodian files, rebuilding each account’s daily balances in a spreadsheet, and checking every fee and cash shortfall by hand, with no record of which files the numbers came from.',
   built: [
@@ -148,24 +145,23 @@ export const billing: Workflow = {
   ],
   security: 'The workflow reads S3, writes one workbook to a Drive folder and posts to two Slack channels; it never changes the source files or submits a bill. This page uses invented accounts, balances and a sample 0.25% rate.',
   arch: [['Schwab', 'daily balance files'], ['S3', 'one folder per day'], ['n8n', 'first week · 11 steps'], ['Drive + Slack', 'workbook for review']],
-  demo: 'The runs play in your browser from prepared sample data: the same steps, checks, fee math and messages as the workflow, with invented accounts, balances and a sample rate. Its schedule isn’t switched on yet, so these runs show it as it will run. Nothing here reaches S3, n8n, Drive or Slack.',
   systems: { in: 'S3', run: 'n8n', out: 'Drive · Slack' },
   alerts: { sender: 'S3', title: 'Schwab file' },
   tagAfter: 'find',
   inputNoun: ['item', 'items'],
   outLabel: 'Posted for review',
   steps: [
-    { id: 'schedule', name: 'First-week schedule', icon: 'clock', desc: 'Checks at 9 AM ET on days 1–7 of each month.' },
-    { id: 'gate', name: 'Business day, month not done', icon: 'calendar-check', desc: 'Skips weekends and market holidays, and months already delivered.' },
-    { id: 'expect', name: 'List the expected files', icon: 'calendar', desc: 'Every business day of last month, plus an opening file if the 1st was a weekend or holiday.' },
-    { id: 'find', name: 'Find the files in S3', icon: 'folder-input', desc: 'One day folder at a time.' },
-    { id: 'parse', name: 'Read each file', icon: 'file-check', desc: 'Checks headers, trailer, row widths and dates, then values each account.' },
-    { id: 'assemble', name: 'Average and bill', icon: 'calculator', desc: 'Calendar-day balances, average daily balance, fee, cash check and exceptions.' },
-    { id: 'workbook', name: 'Build the workbook', icon: 'sheet', desc: 'Six tabs, from the run summary to the exceptions.' },
-    { id: 'ready', name: 'Ready for review?', icon: 'shield-check', desc: 'Any error or blocker sends an ops alert instead.' },
-    { id: 'archive', name: 'Archive to Drive', icon: 'hard-drive', desc: 'Google Drive: the month’s folder, replacing a same-named file.' },
-    { id: 'review', name: 'Post for review', icon: 'message-square', desc: 'Slack: the workbook and its totals to the billing reviewer.' },
-    { id: 'record', name: 'Mark the month done', icon: 'database', desc: 'n8n data table: so the rest of the week’s checks skip.' },
+    { id: 'schedule', name: 'First-week schedule', desc: 'Checks at 9 AM ET on days 1–7 of each month.' },
+    { id: 'gate', name: 'Business day, month not done', desc: 'Skips weekends and market holidays, and months already delivered.' },
+    { id: 'expect', name: 'List the expected files', desc: 'Every business day of last month, plus an opening file if the 1st was a weekend or holiday.' },
+    { id: 'find', name: 'Find the files in S3', desc: 'One day folder at a time.' },
+    { id: 'parse', name: 'Read each file', desc: 'Checks headers, trailer, row widths and dates, then values each account.' },
+    { id: 'assemble', name: 'Average and bill', desc: 'Calendar-day balances, average daily balance, fee, cash check and exceptions.' },
+    { id: 'workbook', name: 'Build the workbook', desc: 'Six tabs, from the run summary to the exceptions.' },
+    { id: 'ready', name: 'Ready for review?', desc: 'Any error or blocker sends an ops alert instead.' },
+    { id: 'archive', name: 'Archive to Drive', desc: 'Google Drive: the month’s folder, replacing a same-named file.' },
+    { id: 'review', name: 'Post for review', desc: 'Slack: the workbook and its totals to the billing reviewer.' },
+    { id: 'record', name: 'Mark the month done', desc: 'n8n data table: so the rest of the week’s checks skip.' },
   ],
   scenarios: [
     {
@@ -189,7 +185,7 @@ export const billing: Workflow = {
           blocks: [
             review(OCTOBER, octB, '9:01 AM'),
             {
-              type: 'table', icon: 'sheet', label: 'Attached and archived', title: file(OCTOBER),
+              type: 'table', label: 'Attached and archived', title: file(OCTOBER),
               tabs: [
                 runSummary(OCTOBER, octB),
                 billingTab(octB),
@@ -224,7 +220,7 @@ export const billing: Workflow = {
       runs: [{
         at: 'Tue Sep 1, 9:00 AM ET',
         messages: [
-          { kind: 'card', time: 'month=07/', from: 'S3 · Schwab daily drop', icon: 'file-clock', head: 'CRS20260731.RPS', lines: ['Friday, July 31: the business day before August 1'], ids: ['schwab/master=<master>/year=2026/month=07/day=31/'], tag: ['new', 'Opening file'] },
+          { kind: 'card', time: 'month=07/', from: 'S3 · Schwab daily drop', head: 'CRS20260731.RPS', lines: ['Friday, July 31: the business day before August 1'], ids: ['schwab/master=<master>/year=2026/month=07/day=31/'], tag: ['new', 'Opening file'] },
           files(AUGUST, 21, ['new', '21 of 21']),
         ],
         steps: {
@@ -241,7 +237,7 @@ export const billing: Workflow = {
           blocks: [
             review(AUGUST, augB, '9:01 AM'),
             {
-              type: 'table', icon: 'sheet', label: 'Attached and archived', title: file(AUGUST),
+              type: 'table', label: 'Attached and archived', title: file(AUGUST),
               tabs: [
                 runSummary(AUGUST, augB),
                 {
@@ -274,7 +270,7 @@ export const billing: Workflow = {
           at: 'Thu Oct 1, 9:00 AM ET',
           messages: [
             files(SEPTEMBER, 20, ['flag', '20 of 21']),
-            { kind: 'card', time: 'day=17/', from: 'S3 · Schwab daily drop', icon: 'folder-x', head: 'schwab/…/month=09/day=17/', lines: ['No CRS file in this folder'], tag: ['flag', 'Missing'] },
+            { kind: 'card', time: 'day=17/', from: 'S3 · Schwab daily drop', head: 'schwab/…/month=09/day=17/', lines: ['No CRS file in this folder'], tag: ['flag', 'Missing'] },
           ],
           steps: {
             schedule: SCHEDULE('Thu Oct 1, 9:00 AM ET'),
@@ -320,7 +316,7 @@ export const billing: Workflow = {
             blocks: [
               review(SEPTEMBER, sepB, '9:01 AM'),
               {
-                type: 'table', icon: 'sheet', label: 'Attached and archived', title: file(SEPTEMBER),
+                type: 'table', label: 'Attached and archived', title: file(SEPTEMBER),
                 tabs: [runSummary(SEPTEMBER, sepB), billingTab(sepB), { name: 'Exceptions', columns: EXC_COLS, rows: [NO_EXCEPTIONS] }],
               },
               recorded(SEPTEMBER),
@@ -353,7 +349,7 @@ export const billing: Workflow = {
           blocks: [
             review({ ...OCTOBER, warnings: 1 }, octCashB, '9:01 AM'),
             {
-              type: 'table', icon: 'sheet', label: 'Attached and archived', title: file(OCTOBER),
+              type: 'table', label: 'Attached and archived', title: file(OCTOBER),
               tabs: [
                 {
                   name: 'Cash Needs', columns: CASH_COLS,
@@ -383,7 +379,7 @@ export const billing: Workflow = {
       blurb: 'Tuesday, November 3: October was delivered yesterday, so the first-week check stops at the gate.',
       runs: [{
         at: 'Tue Nov 3, 9:00 AM ET',
-        messages: [{ kind: 'card', time: 'Mon 9:01 AM', from: 'n8n data table', icon: 'database', head: 'billing_month 2026-10: COMPLETED', lines: ['Delivered for review, archived in Drive'], tag: ['handled', 'Already done'] }],
+        messages: [{ kind: 'card', time: 'Mon 9:01 AM', from: 'n8n data table', head: 'billing_month 2026-10: COMPLETED', lines: ['Delivered for review, archived in Drive'], tag: ['handled', 'Already done'] }],
         steps: {
           schedule: SCHEDULE('Tue Nov 3, 9:00 AM ET'),
           gate: ['done', 'Skip: October is already complete', [['Billing month', '2026-10'], ['Business day', 'Yes'], ['Already completed', 'Yes, Mon Nov 2'], ['Result', 'SKIPPED_ALREADY_COMPLETED']]],

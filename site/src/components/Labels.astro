@@ -1,0 +1,6 @@
+---
+// A system's status and my role in it, as one line of plain text: on the home page rows and the run sheet.
+interface Props { status: [cls: string, label: string]; role: string }
+const { status: [cls, label], role } = Astro.props;
+---
+<p class="labels"><span class={`st ${cls}`}>{label}</span><span class="rl"><span class="rk">Role:</span> {role}</span></p>

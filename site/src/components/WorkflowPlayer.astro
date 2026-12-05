@@ -24,7 +24,7 @@ const data = JSON.stringify({ steps: w.steps.map(({ id, name }) => ({ id, name }
   </div>
   <div class="stage pl-stage">
     <div class="scen">
-      <p class="lab" id={`wf-scen-${w.slug}`}><span class="sq" aria-hidden="true"></span>Scenario</p>
+      <p class="lab" id={`wf-scen-${w.slug}`}>Scenario</p>
       <div class="chips" role="radiogroup" aria-labelledby={`wf-scen-${w.slug}`}>
         {w.scenarios.map((s, i) => (
           <Fragment>

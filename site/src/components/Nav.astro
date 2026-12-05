@@ -17,7 +17,7 @@ const current = (href: string) => (href === section ? 'true' : undefined);
 ---
 <header class="nav">
   <div class="w nav-in">
-    <a class="wm" href="/"><span class="sq" aria-hidden="true"></span>Jeremy Hamann</a>
+    <a class="wm" href="/">Jeremy Hamann</a>
     <nav class="links" aria-label="Main">
       {PAGES.map(([label, href]) => <a href={href} aria-current={current(href)}>{label}</a>)}
     </nav>

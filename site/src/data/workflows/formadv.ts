@@ -7,11 +7,11 @@ const PREFIX = 'schwab/master=<master>/year=2026/month=11';
 
 function file(day: string, date: string, tag: CardMessage['tag'], dim = false, extra: string[] = []): CardMessage {
   return {
-    kind: 'card', time: `day=${day}/`, from: 'S3 · Schwab daily drop', icon: 'file-text', head: `CRS${date}.RPS`,
+    kind: 'card', time: `day=${day}/`, from: 'S3 · Schwab daily drop', head: `CRS${date}.RPS`,
     lines: ['Positions (D1) 9,615 · Balances (D2) 1,284 · Trailer T1', ...extra], ids: [`${PREFIX}/day=${day}/`], tag, dim,
   };
 }
-const emptyDay = (day: string): CardMessage => ({ kind: 'card', time: `day=${day}/`, from: 'S3 · Schwab daily drop', icon: 'folder-input', head: `${PREFIX}/day=${day}/`, lines: ['No CRS file in this folder'], tag: ['flag', 'Empty'] });
+const emptyDay = (day: string): CardMessage => ({ kind: 'card', time: `day=${day}/`, from: 'S3 · Schwab daily drop', head: `${PREFIX}/day=${day}/`, lines: ['No CRS file in this folder'], tag: ['flag', 'Empty'] });
 
 const CLIENTS: string[][] = [
   ['Individuals (not high net worth)', '1,112', '$98,214,660.12'],
@@ -28,13 +28,13 @@ const ASSETS: string[][] = [
 
 function posted(sha: string): CardBlock {
   return {
-    type: 'card', icon: 'send', label: 'Posted to the Form ADV app', status: 'Accepted', title: 'Schwab figures as of 2026-11-12',
+    type: 'card', label: 'Posted to the Form ADV app', status: 'Accepted', title: 'Schwab figures as of 2026-11-12',
     meta: [['Accounts', '1,284'], ['Positions', '9,615'], ['Total account value', '$186,402,317.55'], ['File SHA-256', sha]],
     lines: [['Total cash: $11,206,334.67'], ['Total short balance: −$48,210.00'], ['Accounts with a short position: 2'], ['Unmapped symbols: SAMPLX', true]],
   };
 }
 const FIGURES: TableBlock = {
-  type: 'table', icon: 'sheet', label: 'In the payload', title: 'Form ADV figures',
+  type: 'table', label: 'In the payload', title: 'Form ADV figures',
   tabs: [
     { name: 'Client types (Item 5.D)', columns: ['Client type', 'Accounts', 'Amount'], rows: CLIENTS, note: 'The other 9 client types are $0. Accounts worth $0 aren’t counted here (4 today), but they are in the total of 1,284.' },
     { name: 'Asset categories (Item 5.K(1))', columns: ['Category', 'Amount'], rows: ASSETS, note: 'The other 8 categories are $0. Exchange-traded equity is the total minus the three mapped categories.' },
@@ -48,13 +48,11 @@ export const formadv: Workflow = {
   slug: 'form-adv-intake',
   name: 'Schwab Files → Form ADV Figures',
   kicker: 'Automation · n8n',
-  color: 'var(--flow)',
-  icon: 'landmark',
+  role: 'Designed and built',
   card: 'Every morning, the newest Schwab position and balance file becomes the firm-level figures Form ADV asks for: assets and account counts by client type, and assets by category.',
   production: 'runs every morning at 8 AM ET and posts the day’s figures to the firm’s Form ADV reporting app.',
   summary: 'Every morning, the newest Schwab position and balance file becomes the figures Form ADV asks for: assets and account counts by client type, and assets by category.',
   overview: 'Schwab drops a daily file of every position and account balance into S3. This workflow finds the newest one, checks it row by row, values every account, sorts the money into Form ADV’s client types and asset categories, and posts one payload to the firm’s Form ADV reporting app.',
-  stack: ['n8n', 'JavaScript', 'AWS S3', 'REST API'],
   meta: [['Runs', 'Daily, 8 AM ET'], ['Reads', 'Schwab files in S3'], ['Writes', 'Form ADV app'], ['Built with', 'n8n · JavaScript']],
   problem: 'Form ADV asks for assets under management and account counts by client type, and assets by category. Building those by hand from custodian files meant spreadsheets, copy-paste and figures nobody could trace back to a file.',
   built: [
@@ -75,22 +73,21 @@ export const formadv: Workflow = {
   ],
   security: 'The workflow reads S3 and writes one payload to the Form ADV app over an authenticated request; it never changes the source files. This page uses invented accounts, symbols and figures.',
   arch: [['Schwab', 'daily file'], ['S3', '15 day folders'], ['n8n', 'daily · 9 steps'], ['Form ADV app', 'figures by date']],
-  demo: 'The run plays in your browser from prepared sample data: the same steps, checks and categories as the production workflow, with invented accounts, symbols and figures. Nothing here reaches S3, n8n or the Form ADV app.',
   systems: { in: 'S3', run: 'n8n', out: 'Form ADV app' },
   alerts: { sender: 'S3', title: 'Schwab file' },
   tagAfter: 'pick',
   inputNoun: ['item', 'items'],
   outLabel: 'Posted to the Form ADV app',
   steps: [
-    { id: 'schedule', name: 'Daily schedule', icon: 'clock', desc: 'Starts at 8 AM ET every day.' },
-    { id: 'days', name: 'List the last 15 days', icon: 'calendar', desc: 'The 15 most recent day folders, today first, in New York time.' },
-    { id: 'list', name: 'List files in S3', icon: 'folder-input', desc: 'One folder at a time; an empty folder is fine.' },
-    { id: 'pick', name: 'Pick the newest file', icon: 'file-check', desc: 'Keeps files named CRS<date>.RPS and takes the newest date in the name.' },
-    { id: 'download', name: 'Download the file', icon: 'download', desc: 'S3: the chosen file.' },
-    { id: 'check', name: 'Check the file', icon: 'shield-check', desc: 'Trailer present, positions and balances both there, every row the right width and date.' },
-    { id: 'accounts', name: 'Value each account', icon: 'users', desc: 'Balances plus margin positions; an individual account of $1M or more is high net worth.' },
-    { id: 'assets', name: 'Sort assets by category', icon: 'layers', desc: 'Mapped funds go to their category; exchange-traded equity is what’s left.' },
-    { id: 'post', name: 'Post to the Form ADV app', icon: 'send', desc: 'One payload with every figure and the file’s SHA-256.' },
+    { id: 'schedule', name: 'Daily schedule', desc: 'Starts at 8 AM ET every day.' },
+    { id: 'days', name: 'List the last 15 days', desc: 'The 15 most recent day folders, today first, in New York time.' },
+    { id: 'list', name: 'List files in S3', desc: 'One folder at a time; an empty folder is fine.' },
+    { id: 'pick', name: 'Pick the newest file', desc: 'Keeps files named CRS<date>.RPS and takes the newest date in the name.' },
+    { id: 'download', name: 'Download the file', desc: 'S3: the chosen file.' },
+    { id: 'check', name: 'Check the file', desc: 'Trailer present, positions and balances both there, every row the right width and date.' },
+    { id: 'accounts', name: 'Value each account', desc: 'Balances plus margin positions; an individual account of $1M or more is high net worth.' },
+    { id: 'assets', name: 'Sort assets by category', desc: 'Mapped funds go to their category; exchange-traded equity is what’s left.' },
+    { id: 'post', name: 'Post to the Form ADV app', desc: 'One payload with every figure and the file’s SHA-256.' },
   ],
   scenarios: [
     {

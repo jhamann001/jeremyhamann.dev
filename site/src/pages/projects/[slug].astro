@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import Contact from '../../components/Contact.astro';
 import { Image } from 'astro:assets';
-import { DOMAIN, number, ordered, type Project } from '../../data/projects';
+import { DOMAIN, ordered, stageOf, type Project } from '../../data/projects';
 import type { Screen } from '../../data/screens';
 
 export function getStaticPaths() {
@@ -25,9 +25,10 @@ const toc = [
 ];
 const fields: [string, string][] = [
   ...(p.production ? [['In production', p.production.charAt(0).toUpperCase() + p.production.slice(1)] as [string, string]] : []),
+  ['Role', p.role],
   ...p.meta,
 ];
-const pad = (n: number) => String(n).padStart(2, '0');
+const [stageCls, stageLabel] = stageOf(p);
 // "62 pages" is the figure 62 with its unit set small.
 const figure = (value: string) => value.match(/^(\S+)(?: (.+))?$/)!.slice(1);
 const paras = (text: string) => text.split('\n\n');
@@ -39,44 +40,45 @@ const crop = (s: Screen) => (s.crop ? `--zp:${s.crop[0]};--op:${s.crop[1]}` : un
     <a class="tl back" href="/#work"><Icon name="arrow-left" />All projects</a>
     <div class="cs-grid">
       <div class="cs-main">
-        <div class="meta"><span class="idx">{number(p)}</span><span class="lbl">{p.kicker}</span></div>
+        <p class="kick">{p.kicker}</p>
         <h1>{p.name}</h1>
         <p class="lede">{p.summary}</p>
         <div class="actions">
           {live
             ? <Fragment><a class="btn btn-primary" data-demo="warm" href={demoUrl}>Open live demo<Icon name="arrow-up-right" /></a><span class="host tab">{p.host}.{DOMAIN}</span></Fragment>
-            : <span class="pill am"><i></i>Demo coming soon</span>}
+            : <span class="labels"><span class="st am">Demo coming soon</span></span>}
         </div>
       </div>
       <div class="cs-spec">
         <dl class="fields">
+          <div class="field"><dt>Status</dt><dd><span class="labels"><span class={`st ${stageCls}`}>{stageLabel}</span></span></dd></div>
           {fields.map(([k, v]) => <div class="field"><dt>{k}</dt><dd>{v}</dd></div>)}
-          <div class="field"><dt>Stack</dt><dd class="stack">{p.stack.join(' · ')}</dd></div>
+          <div class="field"><dt>Stack</dt><dd class="stack">{p.stack.join(', ')}</dd></div>
         </dl>
       </div>
     </div>
   </div></section>
 
   {hero && (
-    <div class="w">
-      <figure class="cs-hero">
+    <figure class="cs-hero">
+      <div class="cs-band"><div class="w">
         <div class="stage cs-stage">
           <div class="frame cut"><span class="shot"><Image src={hero.light} alt="" style={crop(hero)} widths={[720, 1440, 2400]} sizes="(min-width: 1440px) 1088px, 90vw" loading="eager" /></span></div>
         </div>
-        <figcaption class="cap"><b>Fig. 1</b><span>{hero.caption ?? hero.alt}</span></figcaption>
-      </figure>
-    </div>
+      </div></div>
+      <figcaption class="w cap"><b>Fig. 1</b><span>{hero.caption ?? hero.alt}</span></figcaption>
+    </figure>
   )}
 
   <div class="w cs-body">
     <nav class="toc" aria-label="On this page">
-      <p class="lab"><span class="sq" aria-hidden="true"></span>On this page</p>
+      <p class="lab">On this page</p>
       {toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
     </nav>
 
     <div class="cs-content">
       <details class="toc-m">
-        <summary><span class="lab"><span class="sq" aria-hidden="true"></span>On this page</span><span class="toc-m-n">{toc.length} sections<Icon name="chevron-down" /></span></summary>
+        <summary><span class="lab">On this page</span><span class="toc-m-n">{toc.length} sections<Icon name="chevron-down" /></span></summary>
         <nav aria-label="On this page">{toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
       </details>
 
@@ -102,7 +104,7 @@ const crop = (s: Screen) => (s.crop ? `--zp:${s.crop[0]};--op:${s.crop[1]}` : un
 
       <section class="cs-sec" id="built">
         <h2>What I built</h2>
-        <ol class="cs-built">{p.built.map((b, i) => <li><span class="idx" aria-hidden="true">{pad(i + 1)}</span><p>{b}</p></li>)}</ol>
+        <ul class="cs-built">{p.built.map((b) => <li><p>{b}</p></li>)}</ul>
       </section>
 
       {gallery.length > 0 && (
@@ -137,7 +139,7 @@ const crop = (s: Screen) => (s.crop ? `--zp:${s.crop[0]};--op:${s.crop[1]}` : un
           {p.arch.map(([name, sub], i) => (
             <li>
               {i > 0 && <span class="arr" aria-hidden="true"><Icon name="arrow-right" size={15} /></span>}
-              <span class="idx" aria-hidden="true">{String.fromCharCode(65 + i)}</span><h3>{name}</h3><p>{sub}</p>
+              <h3>{name}</h3><p>{sub.replaceAll(' · ', ', ')}</p>
             </li>
           ))}
         </ol>
@@ -149,13 +151,13 @@ const crop = (s: Screen) => (s.crop ? `--zp:${s.crop[0]};--op:${s.crop[1]}` : un
         <div class="cs-run">
           {live
             ? <Fragment><div><h3>See it running</h3><p>Sign in as any demo user. Nothing you do leaves the demo, and it resets every day.</p></div><a class="btn btn-primary" data-demo="warm" href={demoUrl}>Open live demo<Icon name="arrow-up-right" /></a></Fragment>
-            : <Fragment><div><h3>Live demo in progress</h3><p>I’m rebuilding this demo on synthetic data, and this page will link to it when it ships.</p></div><span class="pill am"><i></i>Coming soon</span></Fragment>}
+            : <Fragment><div><h3>Live demo in progress</h3><p>I’m rebuilding this demo on synthetic data, and this page will link to it when it ships.</p></div><span class="labels"><span class="st am">Coming soon</span></span></Fragment>}
         </div>
       </section>
 
       <a class="cs-next" href={`/projects/${next.slug}`}>
-        <span class="lab"><span class="sq" aria-hidden="true"></span>Next record</span>
-        <span class="cs-next-t"><span class="idx">{number(next)}</span>{next.name}<Icon name="arrow-right" size={28} /></span>
+        <span class="lab">Next record</span>
+        <span class="cs-next-t">{next.name}<Icon name="arrow-right" size={28} /></span>
       </a>
     </div>
   </div>

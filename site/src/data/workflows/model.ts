@@ -10,8 +10,6 @@ export type StepState = 'done' | 'held' | 'skipped' | 'failed' | 'notrun';
 export interface WorkflowStep {
   id: string;
   name: string;
-  /** A lucide-static icon name. */
-  icon: string;
   /** What the step does, shown before a run. */
   desc: string;
 }
@@ -51,8 +49,6 @@ export interface CardMessage {
   time: string;
   /** Where it comes from, e.g. "S3 · daily drop". */
   from: string;
-  /** A lucide-static icon name. */
-  icon: string;
   head: string;
   lines: string[];
   /** Small monospace lines: IDs, file names, sizes. */
@@ -95,11 +91,11 @@ export interface ErrorResult {
 }
 
 /** A record the workflow wrote: a task, a row, a report. */
-export interface CardBlock { type: 'card'; icon: string; label: string; status?: string; title: string; meta?: Pair[]; lines?: DescLine[] }
+export interface CardBlock { type: 'card'; label: string; status?: string; title: string; meta?: Pair[]; lines?: DescLine[] }
 /** A Slack message the workflow posted; `checklist` items are [text, ticked]. */
 export interface SlackBlock { type: 'slack'; channel: string; time: string; sender: string; title: string; lines: DescLine[]; checklist?: [string, boolean][]; buttons?: string[]; footer?: string }
 /** A file with one or more tabs, each a small table. */
-export interface TableBlock { type: 'table'; icon: string; label: string; title: string; tabs: { name: string; columns: string[]; rows: string[][]; note?: string }[] }
+export interface TableBlock { type: 'table'; label: string; title: string; tabs: { name: string; columns: string[]; rows: string[][]; note?: string }[] }
 export type OutBlock = CardBlock | SlackBlock | TableBlock;
 
 /** Whatever the run produced, as a stack of blocks. */
@@ -138,9 +134,8 @@ export interface Workflow {
   slug: string;
   name: string;
   kicker: string;
-  /** A CSS color, usually a token such as var(--flow). */
-  color: string;
-  icon: string;
+  /** My part in it, shown as a label on the run sheet and its page. */
+  role: string;
   /** The home page card. */
   card: string;
   /** What the real workflow does in production today, or its status if it isn't live. */
@@ -149,15 +144,12 @@ export interface Workflow {
   prodLabel?: string;
   summary: string;
   overview: string;
-  stack: string[];
   meta: Pair[];
   problem: string;
   built: string[];
   decisions: Pair[];
   security: string;
   arch: Pair[];
-  /** What the simulation is and isn't, closing the case study. */
-  demo: string;
   /** The player's column labels: where messages come from, what runs them, where results land. */
   systems: { in: string; run: string; out: string };
   /** Who posts the input alerts and their headline (only used by 'alert' messages). */

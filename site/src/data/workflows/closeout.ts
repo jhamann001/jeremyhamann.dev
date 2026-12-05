@@ -34,22 +34,22 @@ function checklist(ticked: number[], time: string, edited = false): SlackBlock {
 
 function event(time: string, tag: CardMessage['tag'], extra: string[] = []): CardMessage {
   return {
-    kind: 'card', time, from: 'Advisor platform', icon: 'webhook', head: 'transfer.in_transfer · Dana Whitfield',
+    kind: 'card', time, from: 'Advisor platform', head: 'transfer.in_transfer · Dana Whitfield',
     lines: ['Whitfield Household · $84,250', `Checklist: ${ITEMS.length} items + a “${GROUP}” group of ${OPTIONS.length}`, ...extra],
     ids: [`transfer ${TRANSFER} · signed with the shared secret`], tag,
   };
 }
 function click(time: string, who: string, label: string, ticked: boolean, tag: CardMessage['tag'], extra: string[] = []): CardMessage {
-  return { kind: 'card', time, from: 'Slack', icon: 'mouse-pointer-click', head: `${who} ${ticked ? 'ticked' : 'unticked'} a box`, lines: [`“${label}”`, ...extra], ids: ['block_actions · closeout_toggle'], tag };
+  return { kind: 'card', time, from: 'Slack', head: `${who} ${ticked ? 'ticked' : 'unticked'} a box`, lines: [`“${label}”`, ...extra], ids: ['block_actions · closeout_toggle'], tag };
 }
 
 const posted: CardBlock = {
-  type: 'card', icon: 'send', label: 'Reported to the advisor platform', status: 'Sent', title: 'Checklist posted',
+  type: 'card', label: 'Reported to the advisor platform', status: 'Sent', title: 'Checklist posted',
   meta: [['type', 'posted'], ['transfer_id', TRANSFER], ['channel', 'Transfer closeout channel'], ['message_ts', '1795270312.004100']],
 };
 function toggled(item: string, who: string, at: string, done = true): CardBlock {
   return {
-    type: 'card', icon: 'send', label: 'Reported to the advisor platform', status: 'Sent', title: `Item ${done ? 'ticked' : 'unticked'}`,
+    type: 'card', label: 'Reported to the advisor platform', status: 'Sent', title: `Item ${done ? 'ticked' : 'unticked'}`,
     meta: [['type', 'item'], ['transfer_id', TRANSFER], ['item_key', item], ['done', String(done)], ['actor', who], ['at', at]],
   };
 }
@@ -79,14 +79,12 @@ export const closeout: Workflow = {
   slug: 'transfer-closeout',
   name: 'Transfer Closeout Checklist → Slack',
   kicker: 'Automation · n8n',
-  color: 'var(--flow)',
-  icon: 'list-checks',
+  role: 'Designed and built',
   card: 'When a transfer reaches “In transfer”, its closeout checklist appears in Slack as checkboxes. Every tick goes back to the advisor platform, and the message shows when the closeout is complete.',
   prodLabel: 'Status',
-  production: 'tested end to end on the dev instance and published in production; its first production run is still to come.',
+  production: 'switched on in production, though it only ever handled test transfers.',
   summary: 'When a transfer reaches “In transfer”, its closeout checklist appears in Slack as checkboxes. Every tick goes back to the advisor platform, and the message shows when the closeout is complete.',
   overview: 'The advisor platform sends a signed event when a transfer moves to “In transfer”, with the checklist for closing it out. The workflow posts the checklist to a Slack channel as checkboxes. Each time someone ticks or unticks a box, it tells the platform which item changed and who changed it, then redraws the message with a progress line and a “Closeout complete” banner once the required items are done.',
-  stack: ['n8n', 'JavaScript', 'Slack API', 'Webhooks'],
   meta: [['Runs', 'On each event and click'], ['Reads', 'Platform events · Slack clicks'], ['Writes', 'Slack · advisor platform'], ['Built with', 'n8n · JavaScript']],
   problem: 'Closing out a transfer means a handful of follow-ups across different systems. The list lived in people’s heads and in the app, while the conversation happened in Slack, so nobody could see at a glance which transfers were really finished.',
   built: [
@@ -107,22 +105,21 @@ export const closeout: Workflow = {
   ],
   security: 'The workflow checks the platform’s signature before posting, posts to one channel, and sends updates only to the platform. This page uses an invented client, amount, people and IDs.',
   arch: [['Advisor platform', 'transfer goes In transfer'], ['n8n', 'checks · builds'], ['Slack', 'checklist message'], ['Advisor platform', 'every tick recorded']],
-  demo: 'The runs play in your browser from prepared sample data: the same steps, completion rule and message layout as the production workflow, with an invented checklist, client, amount, people and IDs. Nothing here reaches Slack, n8n or the advisor platform.',
   systems: { in: 'Platform · Slack', run: 'n8n', out: 'Slack · platform' },
   alerts: { sender: 'Advisor platform', title: 'Transfer event' },
   tagAfter: 'verify',
   inputNoun: ['event', 'events'],
   outLabel: 'Posted to Slack',
   steps: [
-    { id: 'receive', name: 'Receive the transfer event', icon: 'webhook', desc: 'From the advisor platform when a transfer reaches “In transfer”.' },
-    { id: 'verify', name: 'Check the signature', icon: 'shield-check', desc: 'The signature must match the shared secret, and the event must carry a checklist.' },
-    { id: 'render', name: 'Build the checklist', icon: 'list-checks', desc: 'Sorts the items, groups them, and adds a progress line.' },
-    { id: 'post', name: 'Post to Slack', icon: 'message-square', desc: 'Slack: the checklist message in the closeout channel.' },
-    { id: 'posted', name: 'Tell the platform where it is', icon: 'send', desc: 'Advisor platform: the channel and message ID.' },
-    { id: 'click', name: 'Receive a Slack click', icon: 'mouse-pointer-click', desc: 'From Slack each time someone ticks or unticks a box.' },
-    { id: 'diff', name: 'Work out what changed', icon: 'git-compare', desc: 'Compares the click with the message as it was, and applies the completion rule.' },
-    { id: 'redraw', name: 'Redraw the message', icon: 'refresh-cw', desc: 'Slack: replaces the message with the new ticks and progress line.' },
-    { id: 'report', name: 'Report each change', icon: 'send', desc: 'Advisor platform: one update per box that changed.' },
+    { id: 'receive', name: 'Receive the transfer event', desc: 'From the advisor platform when a transfer reaches “In transfer”.' },
+    { id: 'verify', name: 'Check the signature', desc: 'The signature must match the shared secret, and the event must carry a checklist.' },
+    { id: 'render', name: 'Build the checklist', desc: 'Sorts the items, groups them, and adds a progress line.' },
+    { id: 'post', name: 'Post to Slack', desc: 'Slack: the checklist message in the closeout channel.' },
+    { id: 'posted', name: 'Tell the platform where it is', desc: 'Advisor platform: the channel and message ID.' },
+    { id: 'click', name: 'Receive a Slack click', desc: 'From Slack each time someone ticks or unticks a box.' },
+    { id: 'diff', name: 'Work out what changed', desc: 'Compares the click with the message as it was, and applies the completion rule.' },
+    { id: 'redraw', name: 'Redraw the message', desc: 'Slack: replaces the message with the new ticks and progress line.' },
+    { id: 'report', name: 'Report each change', desc: 'Advisor platform: one update per box that changed.' },
   ],
   scenarios: [
     {

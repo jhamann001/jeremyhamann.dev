@@ -11,10 +11,10 @@ export interface Project {
   slug: string;
   name: string;
   kicker: string;
-  color: string;
-  icon: string;
   host: string;
   status: ProjectStatus;
+  /** My part in it, shown as a label on its card and case study. */
+  role: string;
   card: string;
   /** What the real system does in production today, shown on the home page card. */
   production?: string;
@@ -42,15 +42,17 @@ export interface Project {
 
 export const DOMAIN = 'jeremyhamann.dev';
 
+/** Where a system stands: live if it has a production note, otherwise built but never launched. */
+export const stageOf = (p: Project): [cls: string, label: string] => (p.production ? ['ok', 'Live'] : ['am', 'Not launched']);
+
 export const projects: Project[] = [
   {
     slug: 'always-on-advice',
     name: 'Always-On-Advice',
     kicker: 'Advisor platform',
-    color: 'var(--advice)',
-    icon: 'layout-dashboard',
     host: 'aoa',
     status: 'live',
+    role: 'Co-designed, built and rolled out',
     lead: true,
     card: 'The firm handles its client work here, from the deal to the funded account. That covers households, account transfers, the ACAT book, statement-based asset mapping, trade requests and closeout, with row-level security for each role. Three of the apps below run inside it.',
     production: 'the firm’s operations platform since July 1, with 360 production deploys and 1,146 merged pull requests in four months.',
@@ -58,7 +60,6 @@ export const projects: Project[] = [
       'This platform brings an advisory firm’s client work into one place. It covers households and deals, account transfers from the client’s statement to funded accounts, the ACAT book, statement-based asset mapping, trade requests and the closeout checklist, and each role sees only what it should. The Transfer Tracker, the Statement Analyzer and Trade Request feed into it.',
     stack: ['Next.js', 'TypeScript', 'Prisma', 'Postgres', 'Auth.js', 'Terraform'],
     meta: [
-      ['Role', 'Design, engineering, rollout'],
       ['Users', 'Advisors, client service, operations, admins'],
     ],
     numbers: [
@@ -136,16 +137,14 @@ export const projects: Project[] = [
     slug: 'help-desk',
     name: 'WM Help Desk',
     kicker: 'Client service platform',
-    color: 'var(--help)',
-    icon: 'inbox',
     host: 'helpdesk',
     status: 'live',
+    role: 'Designed and built',
     card: 'This help desk has several queues and role-based access. It redacts PII before storage, runs SLA clocks and keeps a tamper-evident audit ledger.',
     summary:
       'Built for a registered investment adviser, this multi-queue help desk has books-and-records controls designed in from the start. Access is role-based, PII is redacted before anything is stored, SLAs are tracked, and the audit ledger is hash-chained.',
     stack: ['Next.js', 'TypeScript', 'Prisma', 'Postgres', 'Auth.js', 'Vitest'],
     meta: [
-      ['Role', 'Design, engineering, rollout'],
       ['Users', 'Client service, operations, advisors, compliance'],
     ],
     problem:
@@ -210,17 +209,15 @@ export const projects: Project[] = [
     inside: 'always-on-advice',
     name: 'Trade Request',
     kicker: 'Trading workflow',
-    color: 'var(--trade)',
-    icon: 'arrow-right-left',
     host: 'trade',
     status: 'live',
+    role: 'Designed and built',
     card: 'Advisors send trade requests to traders through this workflow, which includes an asset-location engine, drift monitoring and a compliance record for every request.',
     production: 'used daily by a 4-person trading team and shipped through 126 production deploys.',
     summary:
       'Advisors submit structured trade requests, and traders work them from a queue with a pre-approval checklist. An asset-location engine turns each request into an execution plan, and a drift monitor compares every account with its model portfolio.',
     stack: ['React', 'Vite', 'Express', 'Postgres', 'TypeScript', 'Zod'],
     meta: [
-      ['Role', 'Design and engineering'],
       ['Users', 'Advisors and traders'],
     ],
     problem:
@@ -279,17 +276,15 @@ export const projects: Project[] = [
     inside: 'always-on-advice',
     name: 'Transfer Tracker',
     kicker: 'Account transfers',
-    color: 'var(--xfer)',
-    icon: 'route',
     host: 'transfers',
     status: 'live',
+    role: 'Co-designed and built',
     card: 'Account transfers are tracked from request to settlement, with every position reconciled and transfer forms filled from the record. Each delivering firm has its own playbook.',
     production: 'the ops team’s system of record for 640+ transfers across 37 custodians.',
     summary:
       'The Transfer Tracker follows brokerage account transfers from request to settlement. It keeps every transfer’s status and history, reconciles them position by position against the clearing firm’s report, fills transfer forms from the account record, and holds a playbook and fee schedule for each delivering firm, along with cycle-time analytics.',
     stack: ['Next.js', 'React', 'Prisma', 'Postgres', 'pdf-lib', 'Zod'],
     meta: [
-      ['Role', 'Design and engineering'],
       ['Users', 'Transfer team, admins and advisors'],
     ],
     problem:
@@ -354,17 +349,15 @@ export const projects: Project[] = [
     inside: 'always-on-advice',
     name: 'Statement Analyzer',
     kicker: 'Document processing',
-    color: 'var(--stmt)',
-    icon: 'file-search',
     host: 'statements',
     status: 'live',
+    role: 'Co-designed and built',
     card: 'Model-based extraction works alongside a tested 15-layer rule chain. Together they cut statement review from 30–45 minutes to under a minute.',
     production: '320+ statement files parsed for ~40 client households.',
     summary:
       'The Statement Analyzer extracts every account and position from a brokerage statement and decides what can transfer in kind. A language model reads the document, and a tested, deterministic rule chain makes every decision.',
     stack: ['Python', 'FastAPI', 'Gemini', 'Postgres', 'React', 'fpdf2'],
     meta: [
-      ['Role', 'Design and engineering'],
       ['Impact', 'Review time 30–45 min → under 60 s'],
     ],
     problem:
@@ -435,4 +428,3 @@ export const ordered: Project[] = (() => {
   const lead = projects.find((p) => p.lead)!;
   return [lead, ...projects.filter((p) => p.inside === lead.slug), ...projects.filter((p) => !p.lead && p.inside !== lead.slug)];
 })();
-export const number = (p: Project) => String(ordered.indexOf(p) + 1).padStart(2, '0');

@@ -22,8 +22,8 @@ export const RUNS: Run[] = [
   { slug: 'form-adv-intake', when: '08:00 ET', per: 'daily', status: 'live', ticks: [8] },
   { slug: 'funding-tasks', when: '09:30 ET', per: 'daily', status: 'live', ticks: [9.5] },
   { slug: 'withdrawal-requests', when: '07:00–21:00 ET', per: 'hourly', status: 'live', ticks: Array.from({ length: 15 }, (_, i) => 7 + i) },
-  { slug: 'transfer-closeout', when: 'On event', sub: 'A transfer reaches “In transfer”', status: 'pending', note: 'Runs when a transfer changes stage' },
-  { slug: 'schwab-billing', when: 'Manual runs', sub: 'Not scheduled yet', status: 'manual', note: 'Run by hand each month' },
+  { slug: 'transfer-closeout', when: 'On event', sub: 'A transfer reaches “In transfer”', status: 'live', note: 'Runs when a transfer changes stage' },
+  { slug: 'schwab-billing', when: '09:00 ET', per: 'monthly', sub: 'Days 1–7 of each month', status: 'live', ticks: [9] },
 ];
 
 export const STATUS: Record<Status, [cls: string, label: string]> = {

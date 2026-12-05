@@ -2,22 +2,22 @@
 // The run sheet: the n8n workflows in the order they run through the day, each with its schedule on a 24-hour track
 // (market hours shaded), its status and a link to its case study and simulation. The rows come from data/workflows/runs.ts.
 import Icon from '../Icon.astro';
+import Labels from '../Labels.astro';
 import { workflows } from '../../data/workflows';
-import { RUNS, STATUS, type Status } from '../../data/workflows/runs';
+import { RUNS, STATUS } from '../../data/workflows/runs';
 
+// The home page shows the first `limit` rows; the rest open below a "Show" control.
+interface Props { limit?: number }
+const { limit = RUNS.length } = Astro.props;
 const rows = RUNS.map((run) => ({ run, w: workflows.find((x) => x.slug === run.slug)! }));
-const counts = (Object.keys(STATUS) as Status[]).map((s) => [s, RUNS.filter((r) => r.status === s).length] as const).filter(([, n]) => n);
+const shown = rows.slice(0, limit);
+const more = rows.slice(limit);
 const pct = (hour: number) => `${((hour / 24) * 100).toFixed(3)}%`;
 ---
 <div class="board">
-  <div class="board-h">
-    <h3>Run sheet</h3>
-    <div class="legend">
-      {counts.map(([s, n]) => <span class={`pill ${STATUS[s][0]}`}><i></i>{STATUS[s][1]} · {n}</span>)}
-    </div>
-  </div>
+  <h3 class="sr-only">Run sheet</h3>
   <div class="rb-axis" aria-hidden="true">
-    <span class="k">Runs · ET</span>
+    <span class="k">Time (ET)</span>
     <span class="k">Workflow</span>
     <div class="axis">
       <span class="mkt">Market hours</span>
@@ -28,9 +28,8 @@ const pct = (hour: number) => `${((hour / 24) * 100).toFixed(3)}%`;
       <span class="l tab" style="left:100%">24</span>
     </div>
   </div>
-  {rows.map(({ run, w }) => {
+  {shown.map(({ run, w }) => {
     const [from, to] = w.name.split(' → ');
-    const [first, ...rest] = w.arch.map(([node]) => node);
     return (
       <div class="rb-row">
         <div class="rb-when">
@@ -39,27 +38,55 @@ const pct = (hour: number) => `${((hour / 24) * 100).toFixed(3)}%`;
         </div>
         <div class="rb-main">
           <h4>{from}{to && <span class="hop"><Icon name="arrow-right" /><span class="sr-only">to </span>{to}</span>}</h4>
-          <p class="d">{w.card}</p>
-          <p class="path">
-            <span class="nd">{first}</span>
-            {rest.map((node) => <span class="hop"><Icon name="arrow-right" size={12} /><span class="nd">{node}</span></span>)}
-          </p>
+          <Labels status={STATUS[run.status]} role={w.role} />
         </div>
         <div class="rb-side">
           {run.note ? (
             <div class={`trk ${STATUS[run.status][0]}`} aria-hidden="true"><span class="txt">{run.note}</span></div>
           ) : (
-            <div class="trk" aria-hidden="true">
+            <div class="trk" data-per={run.per} aria-hidden="true">
               {run.every && <span class="every"></span>}
-              {run.ticks?.map((h) => <span class="tk" style={`left:${pct(h)}`}></span>)}
+              {run.ticks?.map((h) => <span class="tk" data-h={h} style={`left:${pct(h)}`}></span>)}
             </div>
           )}
           <div class="rb-stat">
-            <span class={`pill ${STATUS[run.status][0]}`}><i></i>{STATUS[run.status][1]}</span>
             <a class="tl" href={`/automations/${w.slug}`}>Case study and simulation<span class="sr-only">: {w.name.replace(' → ', ' to ')}</span><Icon name="arrow-right" /></a>
           </div>
         </div>
       </div>
     );
   })}
+  {more.length > 0 && (
+    <details class="rb-more">
+      <summary><span class="s-o">Show the other {more.length}</span><span class="s-c">Hide the other {more.length}</span><Icon name="chevron-down" /></summary>
+    {more.map(({ run, w }) => {
+      const [from, to] = w.name.split(' → ');
+      return (
+        <div class="rb-row">
+          <div class="rb-when">
+            <p class="t">{run.per ? <Fragment><span class="tab">{run.when}</span> · {run.per}</Fragment> : run.when}</p>
+            {run.sub && <p class="sub">{run.sub}</p>}
+          </div>
+          <div class="rb-main">
+            <h4>{from}{to && <span class="hop"><Icon name="arrow-right" /><span class="sr-only">to </span>{to}</span>}</h4>
+            <Labels status={STATUS[run.status]} role={w.role} />
+          </div>
+          <div class="rb-side">
+            {run.note ? (
+              <div class={`trk ${STATUS[run.status][0]}`} aria-hidden="true"><span class="txt">{run.note}</span></div>
+            ) : (
+              <div class="trk" data-per={run.per} aria-hidden="true">
+                {run.every && <span class="every"></span>}
+                {run.ticks?.map((h) => <span class="tk" data-h={h} style={`left:${pct(h)}`}></span>)}
+              </div>
+            )}
+            <div class="rb-stat">
+              <a class="tl" href={`/automations/${w.slug}`}>Case study and simulation<span class="sr-only">: {w.name.replace(' → ', ' to ')}</span><Icon name="arrow-right" /></a>
+            </div>
+          </div>
+        </div>
+      );
+    })}
+    </details>
+  )}
 </div>

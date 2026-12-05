@@ -15,7 +15,7 @@ const line = (r: Row) => `${r.name} · ${r.account} · ${r.type} · $${r.amount}
 const subject = (r: Row) => `New funding — ${r.name} (${r.account}): $${r.amount}`;
 
 function report(time: string, funded: string, rows: Row[], tag: CardMessage['tag'], dim = false): CardMessage {
-  return { kind: 'card', time, from: 'Funding agent', icon: 'banknote', head: `New Cash — client accounts funded ${funded}`, lines: rows.map(line), ids: [`${rows.length} rows · account_name, account_number, user_id, account_type, amount, via`], tag, dim };
+  return { kind: 'card', time, from: 'Funding agent', head: `New Cash — client accounts funded ${funded}`, lines: rows.map(line), ids: [`${rows.length} rows · account_name, account_number, user_id, account_type, amount, via`], tag, dim };
 }
 
 // The production task: subject, description and fields exactly as the workflow writes them.
@@ -24,7 +24,7 @@ function task(r: Row, funded: string, due: string): CardBlock {
     [`Account: ${r.name} [${r.type}]`], [`Apex account #: ${r.account}`], [`Amount: $${r.amount}`], [`Via: ${r.via}`], [`Funding process date: ${funded}`, true],
   ];
   return {
-    type: 'card', icon: 'square-plus', label: 'New task in Practifi', status: 'Not Started', title: subject(r),
+    type: 'card', label: 'New task in Practifi', status: 'Not Started', title: subject(r),
     meta: [['Assigned to', 'Operations queue'], ['Due', due], ['Priority', 'Normal'], ['Related to', `${r.name} (contact)`]],
     lines,
   };
@@ -44,13 +44,11 @@ export const funding: Workflow = {
   slug: 'funding-tasks',
   name: 'Funding → Practifi Tasks',
   kicker: 'Automation · n8n',
-  color: 'var(--flow)',
-  icon: 'banknote',
+  role: 'Designed and built',
   card: 'Every morning, the newest funding report in Slack becomes one Practifi follow-up task per funded account of $100 or more. Accounts it can’t match go to a person instead of a guess.',
   production: 'runs every morning at 9:30 AM ET and writes the operations team’s new-funding tasks.',
   summary: 'Every morning, the newest funding report in Slack becomes one Practifi follow-up task per funded account of $100 or more, and accounts it can’t match go to a person.',
   overview: 'Each morning an agent posts a table of the accounts that were funded the day before to a Slack channel. This workflow reads the newest report, keeps deposits of $100 or more, finds each client in Practifi and creates one follow-up task per account for the operations team. An account it can’t match to a Practifi household goes to a reviewer as a Slack message.',
-  stack: ['n8n', 'JavaScript', 'Slack API', 'Salesforce API'],
   meta: [['Runs', 'Daily, 9:30 AM ET'], ['Reads', 'Funding report in Slack'], ['Writes', 'Practifi tasks'], ['Built with', 'n8n · JavaScript']],
   problem: 'The new-cash report arrived as a table in Slack every morning. Someone turned each row into a follow-up task by hand, looked up the client, and had to remember which deposits already had a task.',
   built: [
@@ -71,21 +69,20 @@ export const funding: Workflow = {
   ],
   security: 'The workflow reads the channel and Practifi, and writes only new tasks and review messages; it never edits or deletes anything. This page uses invented clients, accounts and IDs.',
   arch: [['Funding agent', 'posts the report'], ['Slack', 'funding channel'], ['n8n', 'daily · 9 steps'], ['Practifi', 'Operations queue']],
-  demo: 'The run plays in your browser from prepared sample data: the same steps, rules and task text as the production workflow, with invented clients, accounts, IDs and amounts. Nothing here reaches Slack, n8n or Practifi.',
   systems: { in: 'Slack', run: 'n8n', out: 'Practifi' },
   alerts: { sender: 'Funding agent', title: 'New Cash report' },
   tagAfter: 'parse',
   outLabel: 'New task in Practifi',
   steps: [
-    { id: 'schedule', name: 'Daily schedule', icon: 'clock', desc: 'Starts at 9:30 AM ET every day.' },
-    { id: 'read', name: 'Read the funding channel', icon: 'message-square', desc: 'Slack: the 30 newest messages.' },
-    { id: 'parse', name: 'Parse the newest report', icon: 'code', desc: 'Picks the newest report, reads its table, checks every row and leaves out deposits under $100.' },
-    { id: 'lookup', name: 'Find the clients in Practifi', icon: 'user-search', desc: 'Practifi: contacts with these app user IDs.' },
-    { id: 'route', name: 'Match and route', icon: 'git-branch', desc: 'A row with a contact and household becomes a task draft; the rest go to review.' },
-    { id: 'existing', name: 'Check existing tasks', icon: 'list-checks', desc: 'Practifi: tasks with the same subjects.' },
-    { id: 'dedupe', name: 'Skip what already has a task', icon: 'copy-check', desc: 'Same subject and same funding date means skip.' },
-    { id: 'create', name: 'Create the tasks', icon: 'square-plus', desc: 'Practifi: one task per account, in the Operations queue.' },
-    { id: 'review', name: 'Send unmatched accounts for review', icon: 'send', desc: 'Slack: one message per account to the ops reviewer.' },
+    { id: 'schedule', name: 'Daily schedule', desc: 'Starts at 9:30 AM ET every day.' },
+    { id: 'read', name: 'Read the funding channel', desc: 'Slack: the 30 newest messages.' },
+    { id: 'parse', name: 'Parse the newest report', desc: 'Picks the newest report, reads its table, checks every row and leaves out deposits under $100.' },
+    { id: 'lookup', name: 'Find the clients in Practifi', desc: 'Practifi: contacts with these app user IDs.' },
+    { id: 'route', name: 'Match and route', desc: 'A row with a contact and household becomes a task draft; the rest go to review.' },
+    { id: 'existing', name: 'Check existing tasks', desc: 'Practifi: tasks with the same subjects.' },
+    { id: 'dedupe', name: 'Skip what already has a task', desc: 'Same subject and same funding date means skip.' },
+    { id: 'create', name: 'Create the tasks', desc: 'Practifi: one task per account, in the Operations queue.' },
+    { id: 'review', name: 'Send unmatched accounts for review', desc: 'Slack: one message per account to the ops reviewer.' },
   ],
   scenarios: [
     {
@@ -178,7 +175,7 @@ export const funding: Workflow = {
       blurb: 'The agent posted that no client cash came in, so there is nothing to do.',
       runs: [{
         at: 'Wed Nov 18, 9:30 AM ET',
-        messages: [{ kind: 'card', time: 'Wed 8:01 AM', from: 'Funding agent', icon: 'banknote', head: 'No new client cash posted', lines: ['Process date 2026-11-17'], tag: ['new', 'Newest message'] }],
+        messages: [{ kind: 'card', time: 'Wed 8:01 AM', from: 'Funding agent', head: 'No new client cash posted', lines: ['Process date 2026-11-17'], tag: ['new', 'Newest message'] }],
         steps: {
           schedule: SCHEDULE('Wed Nov 18, 9:30 AM ET'),
           read: ['done', '1 message found', [['Channel', 'Funding report channel'], ['Newest', 'No new client cash posted']]],
@@ -206,7 +203,7 @@ export const funding: Workflow = {
       runs: [{
         at: 'Thu Nov 19, 9:30 AM ET',
         messages: [{
-          kind: 'card', time: 'Thu 8:04 AM', from: 'Funding agent', icon: 'banknote', head: 'New Cash — client accounts funded 2026-11-18',
+          kind: 'card', time: 'Thu 8:04 AM', from: 'Funding agent', head: 'New Cash — client accounts funded 2026-11-18',
           lines: [line(DANA), 'Lena Ortiz · Individual · $3,200.00 · ACH deposit'], ids: ['2 rows · line 4 has 5 columns'], tag: ['flag', 'Can’t be read'],
         }],
         steps: {

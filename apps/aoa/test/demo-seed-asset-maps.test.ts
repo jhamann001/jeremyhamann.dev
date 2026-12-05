@@ -1,7 +1,7 @@
 // The demo seed's statement runs (lib/demo/seed/asset-maps-snapshot.ts): the Statement Analyzer demo's seed, placed on
 // the seed's clock by the Statement Analyzer's own rules, then read back through AOA's own pipeline readers over the
 // stand-in (an in-memory copy of demo.stand_in_record), as the asset-mapping pages read it.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const { rows } = vi.hoisted(() => ({ rows: new Map<string, unknown>() }));
@@ -107,6 +107,10 @@ describe("the Statement Analyzer's runs on the seed's clock", () => {
 });
 
 describe("through AOA's own pipeline readers", () => {
+  // The readers age each statement against today, so read on the snapshot's own clock or the test ages out.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: CLOCK }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("imports every run, with the effective status and today's statement freshness", async () => {
     const plan = planStatementRuns(universe, CLOCK);
     load(plan);
